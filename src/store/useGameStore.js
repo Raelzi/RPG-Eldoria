@@ -6,6 +6,7 @@ import {
   SKILLS,
   ITEMS_CATALOG,
 } from '../data/characterData';
+import { CLASS_SKILL_TREES } from '../data/skillTreeData';
 import { spawnEnemy } from '../data/enemiesData';
 import {
   REGIONS,
@@ -40,6 +41,106 @@ function computeEffectiveStats(player) {
   };
 }
 
+export function getSkillRank(player, skillId) {
+  if (!player) return 0;
+  if (player.skillLevels && typeof player.skillLevels[skillId] === 'number') {
+    return player.skillLevels[skillId];
+  }
+  return player.skills?.includes(skillId) ? 1 : 0;
+}
+
+export function getNodeRank(player, node) {
+  if (!player || !node) return 0;
+  if (node.type === 'skill') {
+    return getSkillRank(player, node.skillId);
+  }
+  return player.treeRanks?.[node.id] || 0;
+}
+
+export function getEffectiveSkillCost(player, skill) {
+  if (!skill) return 0;
+  const rank = getSkillRank(player, skill.id) || 1;
+  if (skill.id === 'summon_skeleton' && rank >= 2) return 10;
+  if (skill.id === 'circular_slash' && rank >= 2) return 12;
+  return skill.cost;
+}
+
+export function getSummonStats(player) {
+  const rank = getSkillRank(player, 'summon_skeleton') || 1;
+  const boneMasteryRank = player?.treeRanks?.passive_bone_mastery || 0;
+
+  const maxMinions = rank >= 3 ? 4 : 3;
+  const baseMin = rank >= 3 ? 3 : rank >= 2 ? 2 : 1;
+  const baseMax = rank >= 3 ? 5 : rank >= 2 ? 4 : 3;
+
+  return {
+    maxMinions,
+    minDmg: baseMin + boneMasteryRank,
+    maxDmg: baseMax + boneMasteryRank,
+  };
+}
+
+function applyStartOfBattleEffects(player, baseLogs) {
+  const updatedPlayer = { ...player, shield: 0, buffs: [] };
+  let initialMinions = 0;
+  const logs = [...baseLogs];
+  const ranks = player.treeRanks || {};
+
+  if (ranks.keystone_fortress > 0) {
+    updatedPlayer.shield += 18;
+    updatedPlayer.buffs.push({ type: 'shield', duration: 3, defBonus: 4 });
+    logs.push('🛡️ Fortaleza Inabalável: você iniciou o combate com +18 de Escudo!');
+  }
+
+  if (ranks.keystone_dawn_aegis > 0) {
+    updatedPlayer.shield += 16;
+    updatedPlayer.buffs.push({ type: 'shield', duration: 3, defBonus: 4 });
+    logs.push('✨ Égide da Aurora: você iniciou o combate com +16 de Escudo Sagrado!');
+  }
+
+  if (ranks.keystone_lord_of_dead > 0 && player.weapon?.id === 'necro_grimoire') {
+    initialMinions = 1;
+    logs.push('💀 Senhor dos Mortos: 1 Esqueleto ergueu-se ao seu lado sem custo de turno!');
+  }
+
+  return { updatedPlayer, initialMinions, logs };
+}
+
+function processPendingLevelUps(player) {
+  let updated = {
+    ...player,
+    baseStats: { ...player.baseStats },
+    skillPoints: player.skillPoints || 0,
+  };
+  let levelsGained = 0;
+
+  while (updated.xp >= updated.xpToNext) {
+    updated.xp -= updated.xpToNext;
+    updated.level += 1;
+    updated.xpToNext = Math.round(updated.xpToNext * 1.45);
+    updated.skillPoints += 1;
+    levelsGained += 1;
+
+    updated.baseStats = {
+      ...updated.baseStats,
+      maxHp: updated.baseStats.maxHp + 14,
+      maxMp: updated.baseStats.maxMp + 8,
+      str: updated.baseStats.str + 1,
+      int: updated.baseStats.int + 1,
+      dex: updated.baseStats.dex + 1,
+      def: updated.baseStats.def + 1,
+    };
+  }
+
+  if (levelsGained > 0) {
+    const eff = computeEffectiveStats(updated);
+    updated.hp = eff.maxHp;
+    updated.mp = eff.maxMp;
+  }
+
+  return { updatedPlayer: updated, levelsGained };
+}
+
 export const useGameStore = create(
   persist(
     (set, get) => ({
@@ -66,6 +167,13 @@ export const useGameStore = create(
         const weapon =
           STARTING_WEAPONS.find((w) => w.id === weaponId) || STARTING_WEAPONS[0];
 
+        const chosenSkills =
+          skillIds.length > 0 ? skillIds : classInfo.recommendedSkills;
+        const skillLevels = {};
+        chosenSkills.forEach((id) => {
+          skillLevels[id] = 1;
+        });
+
         const baseStats = { ...classInfo.baseStats };
         const maxHp = baseStats.maxHp + (weapon.bonuses.maxHp || 0);
         const maxMp = baseStats.maxMp + (weapon.bonuses.maxMp || 0);
@@ -75,7 +183,10 @@ export const useGameStore = create(
           classInfo,
           weapon,
           weaponsOwned: [weapon],
-          skills: skillIds.length > 0 ? skillIds : classInfo.recommendedSkills,
+          skills: chosenSkills,
+          skillLevels,
+          treeRanks: {},
+          skillPoints: 0,
           level: 1,
           xp: 0,
           xpToNext: 100,
@@ -198,7 +309,6 @@ export const useGameStore = create(
         const outcomeNotes = [];
         let outcomeType = 'info';
 
-        // Resolver teste de atributo, se houver
         let conseq = choice.consequence || {};
         if (choice.statCheck) {
           const statVal = eff[choice.statCheck.stat] || 0;
@@ -218,7 +328,6 @@ export const useGameStore = create(
           }
         }
 
-        // Aplicar consequências
         if (conseq.flag) {
           updatedFlags[conseq.flag] = true;
         }
@@ -250,12 +359,16 @@ export const useGameStore = create(
             } else {
               updatedPlayer.gold -= 20;
               updatedPlayer.xp += 20;
-              outcomeNotes.push(`Perdeu 20 Ouro nos dados, mas aprendeu o truque (+20 XP).`);
+              outcomeNotes.push(
+                `Perdeu 20 Ouro nos dados, mas aprendeu o truque (+20 XP).`
+              );
               outcomeType = 'warning';
             }
           } else {
             updatedPlayer.xp += 15;
-            outcomeNotes.push(`Sem ouro suficiente para apostar; o mercador contou um rumor (+15 XP).`);
+            outcomeNotes.push(
+              `Sem ouro suficiente para apostar; o mercador contou um rumor (+15 XP).`
+            );
           }
         }
         if (conseq.campRest) {
@@ -270,9 +383,17 @@ export const useGameStore = create(
             );
             outcomeType = 'success';
           } else {
-            updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + Math.round(eff.maxHp * 0.5));
-            updatedPlayer.mp = Math.min(eff.maxMp, updatedPlayer.mp + Math.round(eff.maxMp * 0.5));
-            outcomeNotes.push(`Descanso rápido na fogueira: recuperou 50% de HP e MP.`);
+            updatedPlayer.hp = Math.min(
+              eff.maxHp,
+              updatedPlayer.hp + Math.round(eff.maxHp * 0.5)
+            );
+            updatedPlayer.mp = Math.min(
+              eff.maxMp,
+              updatedPlayer.mp + Math.round(eff.maxMp * 0.5)
+            );
+            outcomeNotes.push(
+              `Descanso rápido na fogueira: recuperou 50% de HP e MP.`
+            );
             outcomeType = 'success';
           }
         }
@@ -360,11 +481,19 @@ export const useGameStore = create(
         const regionId = currentScene?.region || 'crossroads';
         const regionInfo = REGIONS[regionId] || REGIONS.crossroads;
 
-        // Checar se dispara Chefe ou Batalha Aleatória!
+        // Checar se dispara Chefe
         if (choice.forceBoss) {
           const boss = spawnEnemy('boss', updatedPlayer.level, choice.forceBoss);
+          const startPrep = applyStartOfBattleEffects(
+            updatedPlayer,
+            [
+              `⚔️ CONFRONTO DECISIVO: ${boss.name} bloqueia seu caminho!`,
+              outcomeNotes.length > 0 ? outcomeNotes.join(' • ') : null,
+            ].filter(Boolean)
+          );
+
           set({
-            player: updatedPlayer,
+            player: startPrep.updatedPlayer,
             flags: updatedFlags,
             journal: newJournal,
             pendingSceneId: nextSceneId,
@@ -376,11 +505,9 @@ export const useGameStore = create(
             battle: {
               enemy: boss,
               turnCount: 1,
+              minions: startPrep.initialMinions,
               isRandomEncounter: false,
-              logs: [
-                `⚔️ CONFRONTO DECISIVO: ${boss.name} bloqueia seu caminho!`,
-                outcomeNotes.length > 0 ? outcomeNotes.join(' • ') : null,
-              ].filter(Boolean),
+              logs: startPrep.logs,
             },
           });
           return;
@@ -395,8 +522,18 @@ export const useGameStore = create(
 
         if (triggersRandomBattle) {
           const enemy = spawnEnemy(regionInfo.enemyTier, updatedPlayer.level);
+          const startPrep = applyStartOfBattleEffects(
+            updatedPlayer,
+            [
+              `⚠️ Batalha Aleatória em ${regionInfo.name}! Um ${enemy.name} surgiu das sombras!`,
+              outcomeNotes.length > 0
+                ? `Evento anterior: ${outcomeNotes.join(' • ')}`
+                : null,
+            ].filter(Boolean)
+          );
+
           set({
-            player: updatedPlayer,
+            player: startPrep.updatedPlayer,
             flags: updatedFlags,
             journal: newJournal,
             pendingSceneId: nextSceneId,
@@ -408,42 +545,18 @@ export const useGameStore = create(
             battle: {
               enemy,
               turnCount: 1,
+              minions: startPrep.initialMinions,
               isRandomEncounter: true,
-              logs: [
-                `⚠️ Batalha Aleatória em ${regionInfo.name}! Um ${enemy.name} surgiu das sombras!`,
-                outcomeNotes.length > 0 ? `Evento anterior: ${outcomeNotes.join(' • ')}` : null,
-              ].filter(Boolean),
+              logs: startPrep.logs,
             },
           });
           return;
         }
 
-        // Verificar se subiu de nível fora de batalha
-        if (updatedPlayer.xp >= updatedPlayer.xpToNext) {
-          const nextSceneObj = buildScene(nextSceneId, {
-            player: updatedPlayer,
-            flags: updatedFlags,
-          });
-          set({
-            player: updatedPlayer,
-            flags: updatedFlags,
-            journal: newJournal,
-            currentSceneId: nextSceneId,
-            currentScene: nextSceneObj,
-            lastOutcome: {
-              type: outcomeType,
-              text: outcomeNotes.join(' • ') || 'Você avançou em sua jornada.',
-            },
-            statsSummary: {
-              ...statsSummary,
-              choicesMade: statsSummary.choicesMade + 1,
-            },
-            phase: 'levelup',
-          });
-          return;
-        }
+        // Processar Level Up se atingiu o XP necessário
+        const lvlCheck = processPendingLevelUps(updatedPlayer);
+        updatedPlayer = lvlCheck.updatedPlayer;
 
-        // Avanço direto para a próxima cena
         const nextSceneObj = buildScene(nextSceneId, {
           player: updatedPlayer,
           flags: updatedFlags,
@@ -456,17 +569,21 @@ export const useGameStore = create(
           currentSceneId: nextSceneId,
           currentScene: nextSceneObj,
           lastOutcome: {
-            type: outcomeType,
-            text: outcomeNotes.join(' • ') || 'Sua história avança...',
+            type: lvlCheck.levelsGained > 0 ? 'success' : outcomeType,
+            text:
+              lvlCheck.levelsGained > 0
+                ? `🎉 Subiu para o Nível ${updatedPlayer.level}! (+${lvlCheck.levelsGained} Ponto de Habilidade)`
+                : outcomeNotes.join(' • ') || 'Sua história avança...',
           },
           statsSummary: {
             ...statsSummary,
             choicesMade: statsSummary.choicesMade + 1,
           },
+          phase: lvlCheck.levelsGained > 0 ? 'levelup' : 'story',
         });
       },
 
-      // Disparar patrulha/batalha aleatória voluntária a qualquer momento na exploração
+      // Disparar patrulha/batalha aleatória voluntária
       triggerQuickHunt: () => {
         const { player, currentScene } = get();
         if (!player) return;
@@ -474,16 +591,20 @@ export const useGameStore = create(
         const regionInfo = REGIONS[regionId] || REGIONS.crossroads;
         const enemy = spawnEnemy(regionInfo.enemyTier, player.level);
 
+        const startPrep = applyStartOfBattleEffects(player, [
+          `🎯 Você patrulhou ${regionInfo.name} e encontrou ${enemy.name}!`,
+        ]);
+
         set({
-          pendingSceneId: null, // Permanece na cena atual após vencer
+          player: startPrep.updatedPlayer,
+          pendingSceneId: null,
           phase: 'battle',
           battle: {
             enemy,
             turnCount: 1,
+            minions: startPrep.initialMinions,
             isRandomEncounter: true,
-            logs: [
-              `🎯 Você patrulhou ${regionInfo.name} e encontrou ${enemy.name}!`,
-            ],
+            logs: startPrep.logs,
           },
         });
       },
@@ -495,40 +616,83 @@ export const useGameStore = create(
         if (!player || !battle) return;
 
         const eff = computeEffectiveStats(player);
+        const ranks = player.treeRanks || {};
         const scalingStat = player.weapon?.scalingStat || 'str';
         const statPower = eff[scalingStat] || eff.str;
 
         const isCrit = Math.random() * 100 < eff.critChance;
-        const critMult =
-          player.classInfo.id === 'rogue' ? 1.75 : 1.4;
+        const critMult = player.classInfo.id === 'rogue' ? 1.75 : 1.4;
 
-        // Fórmula balanceada: dano base mais moderado (aprox. 10~14 no nível 1)
-        const baseVariance = (Math.random() * 3) - 1; // -1 a +2
-        let rawDmg = (statPower * 0.55) + 3 + baseVariance;
+        const baseVariance = Math.random() * 3 - 1;
+        let rawDmg = statPower * 0.55 + 3 + baseVariance;
         if (isCrit) rawDmg *= critMult;
 
-        const finalDmg = Math.max(
+        let finalDmg = Math.max(
           3,
-          Math.round(rawDmg - (battle.enemy.def * 0.4))
+          Math.round(rawDmg - battle.enemy.def * 0.4)
         );
 
-        // Ataque básico recupera um pouco de Mana (+5 MP)
-        const mpRegen = 5;
+        const turnLogs = [];
+
+        // Talento Mestre Paladino: Veredito Solar (+4 dano radiante extra)
+        if (ranks.keystone_sun_wrath > 0) {
+          finalDmg += 4;
+        }
+
+        // Regeneração de Mana do ataque básico (+ bônus de Talentos Mestres)
+        let mpRegen = 5;
+        if (ranks.keystone_carnage > 0 && player.weapon?.id === 'two_handed_sword') {
+          mpRegen += 3;
+        }
+        if (ranks.keystone_archmage > 0 && player.weapon?.id === 'runic_staff') {
+          mpRegen += 4;
+        }
+        if (ranks.keystone_arrow_storm > 0 && player.weapon?.id === 'longbow') {
+          mpRegen += 3;
+        }
+
         const updatedPlayer = {
           ...player,
           mp: Math.min(eff.maxMp, player.mp + mpRegen),
         };
 
+        // Talento Mestre Ladino: Execução Silenciosa (crítico cura +4 HP e +4 MP)
+        if (isCrit && ranks.keystone_nightblade > 0) {
+          updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + 4);
+          updatedPlayer.mp = Math.min(eff.maxMp, updatedPlayer.mp + 4);
+        }
+
         const updatedEnemy = {
           ...battle.enemy,
           hp: Math.max(0, battle.enemy.hp - finalDmg),
+          statuses: [...(battle.enemy.statuses || [])],
         };
 
-        const attackLog = `${isCrit ? '💥 CRÍTICO! ' : '🗡️ '}Você ${
-          player.weapon.flavorVerb
-        } causando ${finalDmg} de dano (+${mpRegen} MP).`;
+        turnLogs.push(
+          `${isCrit ? '💥 CRÍTICO! ' : '🗡️ '}Você ${
+            player.weapon.flavorVerb
+          } causando ${finalDmg} de dano (+${mpRegen} MP).`
+        );
 
-        get()._resolveAfterPlayerTurn(updatedPlayer, updatedEnemy, [attackLog]);
+        // Talento Mestre Guerreiro 2M: Avatar da Carnificina (aplica Sangramento)
+        if (
+          ranks.keystone_carnage > 0 &&
+          player.weapon?.id === 'two_handed_sword' &&
+          updatedEnemy.hp > 0
+        ) {
+          updatedEnemy.statuses = [
+            ...updatedEnemy.statuses.filter((st) => st.type !== 'bleed'),
+            { type: 'bleed', duration: 2, dotDamage: 5 },
+          ];
+          turnLogs.push(`🩸 Avatar da Carnificina aplicou [Sangramento]!`);
+        }
+
+        get()._resolveAfterPlayerTurn(
+          updatedPlayer,
+          updatedEnemy,
+          turnLogs,
+          battle.minions || 0
+        );
       },
 
       performSkill: (skillId) => {
@@ -537,103 +701,207 @@ export const useGameStore = create(
         if (!player || !battle) return;
 
         const skill = SKILLS.find((s) => s.id === skillId);
-        if (!skill || player.mp < skill.cost) return;
+        if (!skill) return;
 
+        const actualCost = getEffectiveSkillCost(player, skill);
+        if (player.mp < actualCost) return;
+
+        const rank = getSkillRank(player, skillId) || 1;
+        const treeRanks = player.treeRanks || {};
         const eff = computeEffectiveStats(player);
+
         let updatedPlayer = {
           ...player,
-          mp: player.mp - skill.cost,
+          mp: player.mp - actualCost,
           buffs: [...(player.buffs || [])],
         };
         let updatedEnemy = {
           ...battle.enemy,
           statuses: [...(battle.enemy.statuses || [])],
         };
+        let nextMinions = battle.minions || 0;
         const turnLogs = [];
 
-        if (skill.type === 'heal') {
+        // A. Habilidade de Invocação (Necromante — Invocar Esqueleto)
+        if (skill.type === 'summon') {
+          const { maxMinions, minDmg, maxDmg } = getSummonStats(player);
+          if (nextMinions >= maxMinions) return;
+
+          nextMinions += 1;
+          turnLogs.push(
+            `💀 Você abriu o Grimório e invocou um Esqueleto! (Ativos: ${nextMinions}/${maxMinions} • ${minDmg}–${maxDmg} dano/turno cada)`
+          );
+        }
+        // B. Habilidade de Drenar Alma (Necromante — Drenar Alma)
+        else if (skill.type === 'drain') {
+          const mult = rank === 3 ? 2.1 : rank === 2 ? 1.8 : 1.55;
+          const perMinionBonus = rank === 3 ? 5 : rank === 2 ? 3 : 2;
+          const drainHealRatio = rank === 3 ? 0.65 : rank === 2 ? 0.5 : 0.4;
+
+          const variance = Math.random() * 3 - 1;
+          const rawDmg =
+            eff.int * 0.55 * mult +
+            4 +
+            nextMinions * perMinionBonus +
+            variance;
+          const finalDmg = Math.max(
+            5,
+            Math.round(rawDmg - updatedEnemy.def * 0.25)
+          );
+
+          updatedEnemy.hp = Math.max(0, updatedEnemy.hp - finalDmg);
+          const healAmt = Math.max(3, Math.round(finalDmg * drainHealRatio));
+          const nextHp = Math.min(eff.maxHp, updatedPlayer.hp + healAmt);
+          const actualHealed = nextHp - updatedPlayer.hp;
+          updatedPlayer.hp = nextHp;
+
+          turnLogs.push(
+            `👻 Você usou ${skill.name} (Nv.${rank}) causando ${finalDmg} de dano necrótico e drenando +${actualHealed} HP!`
+          );
+        }
+        // C. Habilidades de Cura Pura
+        else if (skill.type === 'heal') {
           const healAmount = Math.round(
-            eff.int * 0.9 + 16 + player.level * 4
+            eff.int * (0.9 + (rank - 1) * 0.25) + 16 + player.level * 4
           );
           const nextHp = Math.min(eff.maxHp, updatedPlayer.hp + healAmount);
           turnLogs.push(
-            `✨ Você conjurou ${skill.name} e restaurou +${
+            `✨ Você conjurou ${skill.name} (Nv.${rank}) e restaurou +${
               nextHp - updatedPlayer.hp
             } HP!`
           );
           updatedPlayer.hp = nextHp;
-        } else if (skill.type === 'buff') {
+        }
+        // D. Habilidades de Buff / Escudo
+        else if (skill.type === 'buff') {
           if (skill.effect?.type === 'atk_buff') {
-            // Buff ofensivo (ex: Martelo Divino)
-            const heal = 10;
+            // Martelo Divino (Nv. 1 -> 3)
+            const atkBonus = rank === 3 ? 16 : rank === 2 ? 12 : 8;
+            const duration = rank === 3 ? 4 : 3;
+            const heal = rank === 3 ? 28 : rank === 2 ? 18 : 10;
+
             updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + heal);
             updatedPlayer.buffs = [
               ...updatedPlayer.buffs.filter((b) => b.type !== 'atk_buff'),
               {
                 type: 'atk_buff',
-                duration: skill.effect.duration,
-                atkBonus: skill.effect.atkBonus,
+                duration,
+                atkBonus,
               },
             ];
             turnLogs.push(
-              `⚡ ${skill.name}: Aumentou o dano da arma em +${skill.effect.atkBonus} por ${skill.effect.duration} turnos e curou +${heal} HP!`
+              `⚡ ${skill.name} (Nv.${rank}): +${atkBonus} ATK por ${duration} turnos e +${heal} HP!`
             );
           } else {
-            // Buff defensivo / Escudo
-            const shieldAmt = Math.round(14 + eff.def * 0.9);
-            const smallHeal = 6;
+            // Escudos (Golpe de escudo, Lampejo, Escudo Divino)
+            const shieldScale = rank === 3 ? 1.65 : rank === 2 ? 1.35 : 1.0;
+            const shieldAmt = Math.round((14 + eff.def * 0.9) * shieldScale);
+            const defBonus = (skill.effect.defBonus || 8) + (rank - 1) * 3;
+            const duration =
+              skill.id === 'flash_step' && rank === 3
+                ? 3
+                : skill.id === 'divine_shield' && rank === 3
+                ? 4
+                : skill.effect.duration;
+
+            let smallHeal = 6;
+            if (skill.id === 'divine_shield') {
+              smallHeal = rank === 3 ? 20 : rank === 2 ? 12 : 6;
+            } else if (skill.id === 'flash_step' && rank >= 2) {
+              smallHeal = 10;
+            }
+
             updatedPlayer.shield = (updatedPlayer.shield || 0) + shieldAmt;
             updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + smallHeal);
             updatedPlayer.buffs = [
               ...updatedPlayer.buffs.filter((b) => b.type !== 'shield'),
               {
                 type: 'shield',
-                duration: skill.effect.duration,
-                defBonus: skill.effect.defBonus,
+                duration,
+                defBonus,
               },
             ];
             turnLogs.push(
-              `🛡️ ${skill.name}: +${shieldAmt} de Escudo, +${skill.effect.defBonus} DEF por ${skill.effect.duration} turnos!`
+              `🛡️ ${skill.name} (Nv.${rank}): +${shieldAmt} de Escudo, +${defBonus} DEF (${duration}t) e +${smallHeal} HP!`
             );
+
+            // Efeito secundário de Golpe de escudo (stun + impacto no Nv.2+)
+            if (skill.id === 'shield_strike') {
+              if (rank >= 2) {
+                const bashDmg = Math.max(3, Math.round(eff.def * 0.45 + rank * 2));
+                updatedEnemy.hp = Math.max(0, updatedEnemy.hp - bashDmg);
+                turnLogs.push(`💥 O impacto do escudo causou ${bashDmg} de dano!`);
+              }
+              const stunChance = rank === 3 ? 0.6 : rank === 2 ? 0.45 : 0.35;
+              if (updatedEnemy.hp > 0 && Math.random() < stunChance) {
+                updatedEnemy.statuses = [
+                  ...updatedEnemy.statuses.filter((st) => st.type !== 'stun'),
+                  { type: 'stun', duration: 1 },
+                ];
+                turnLogs.push(`⚡ ${updatedEnemy.name} ficou [Atordoado]!`);
+              }
+            }
+
+            // Efeito secundário de Lampejo Nv.3 (choque arcano)
+            if (skill.id === 'flash_step' && rank === 3 && updatedEnemy.hp > 0) {
+              const zapDmg = Math.max(4, Math.round(eff.int * 0.5));
+              updatedEnemy.hp = Math.max(0, updatedEnemy.hp - zapDmg);
+              turnLogs.push(`⚡ O clarão arcano causou ${zapDmg} de dano em ${updatedEnemy.name}!`);
+            }
           }
-        } else {
-          // Habilidade ofensiva
-          const scalingStat = skill.scaling || player.weapon?.scalingStat || 'str';
+        }
+        // E. Habilidades Ofensivas (Físicas, Ágeis, Mágicas e Multi-Hit)
+        else {
+          const scalingStat =
+            skill.scaling || player.weapon?.scalingStat || 'str';
           const statPower = eff[scalingStat] || eff.str;
           const statVal = eff[skill.scaling] || eff.str;
-          const critChance = eff.critChance + (skill.bonusCrit || 0);
+
+          const bonusCritRank =
+            (skill.bonusCrit || 0) + (skill.bonusCrit ? (rank - 1) * 10 : 0);
+          const critChance = eff.critChance + bonusCritRank;
           const isCrit = Math.random() * 100 < critChance;
           const critMult = player.classInfo.id === 'rogue' ? 1.75 : 1.4;
 
-          // Se for habilidade de múltiplos disparos (ex: Tiro Triplo: 3 flechas de 50% de dano base)
           if (skill.isMultiHit) {
-            const hits = skill.hits || 3;
+            // Tiro Triplo (Nv.1: 3x 50% | Nv.2: 3x 62% | Nv.3: 4x 65% | +1 flecha com Tempestade de Flechas)
+            let hits = rank === 3 ? 4 : 3;
+            if (treeRanks.keystone_arrow_storm > 0) hits += 1;
+            const arrowMult = rank === 3 ? 0.65 : rank === 2 ? 0.62 : 0.5;
+
             let totalDmg = 0;
             const hitValues = [];
 
             for (let i = 0; i < hits; i++) {
-              const variance = (Math.random() * 2) - 1;
-              let arrowDmg = (statPower * 0.55 * skill.multiplier) + 1.5 + variance;
+              const variance = Math.random() * 2 - 1;
+              let arrowDmg = statPower * 0.55 * arrowMult + 1.5 + variance;
               const arrowCrit = Math.random() * 100 < eff.critChance;
               if (arrowCrit) arrowDmg *= critMult;
 
-              const defReduction = (updatedEnemy.def * 0.15);
-              const finalArrowDmg = Math.max(2, Math.round(arrowDmg - defReduction));
+              const defReduction = updatedEnemy.def * 0.15;
+              const finalArrowDmg = Math.max(
+                2,
+                Math.round(arrowDmg - defReduction)
+              );
               hitValues.push(finalArrowDmg);
               totalDmg += finalArrowDmg;
             }
 
             updatedEnemy.hp = Math.max(0, updatedEnemy.hp - totalDmg);
             turnLogs.push(
-              `🏹 Você disparou [${skill.name}]: ${hits} flechas atingiram causando ${totalDmg} de dano (${hitValues.join(' + ')})!`
+              `🏹 ${skill.name} (Nv.${rank}): ${hits} flechas atingiram causando ${totalDmg} de dano (${hitValues.join(' + ')})!`
             );
           } else {
-            // Habilidades normais causam aprox. 1.3x a 1.6x o dano do ataque básico
-            const skillVariance = (Math.random() * 3) - 1;
-            let rawDmg = (statVal * 0.55 * skill.multiplier) + 4 + skillVariance;
+            const scaledMult = skill.multiplier + (rank - 1) * 0.25;
+            const skillVariance = Math.random() * 3 - 1;
+            let rawDmg = statVal * 0.55 * scaledMult + 4 + skillVariance;
             if (isCrit) rawDmg *= critMult;
 
-            const defFactor = skill.type === 'magic' ? 0.25 : 0.35;
+            let defFactor = skill.type === 'magic' ? 0.25 : 0.35;
+            if (skill.id === 'sure_shot' && rank >= 2) {
+              defFactor = rank === 3 ? 0.05 : 0.18;
+            }
+
             const finalDmg = Math.max(
               4,
               Math.round(rawDmg - updatedEnemy.def * defFactor)
@@ -643,34 +911,110 @@ export const useGameStore = create(
             turnLogs.push(
               `${isCrit ? '💥 CRÍTICO! ' : '🔥 '}Você usou ${
                 skill.name
-              } causando ${finalDmg} de dano!`
+              } (Nv.${rank}) causando ${finalDmg} de dano!`
             );
-          }
 
-          if (skill.effect && updatedEnemy.hp > 0) {
-            if (Math.random() < skill.effect.chance) {
-              updatedEnemy.statuses = [
-                ...updatedEnemy.statuses.filter(
-                  (st) => st.type !== skill.effect.type
-                ),
-                { ...skill.effect },
-              ];
-              const effectNames = {
-                burn: 'Queimadura',
-                poison: 'Veneno',
-                stun: 'Atordoamento',
-                weaken: 'Enfraquecimento',
-              };
+            if (isCrit && treeRanks.keystone_nightblade > 0) {
+              updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + 4);
+              updatedPlayer.mp = Math.min(eff.maxMp, updatedPlayer.mp + 4);
+            }
+
+            // Luz Punitiva restaura Vida
+            if (skill.id === 'punishing_light') {
+              let lightHeal = rank === 3 ? 24 : rank === 2 ? 15 : 8;
+              if (treeRanks.keystone_dawn_aegis > 0) lightHeal += 10;
+              const nextHp = Math.min(eff.maxHp, updatedPlayer.hp + lightHeal);
               turnLogs.push(
-                `⚡ ${updatedEnemy.name} sofreu [${
-                  effectNames[skill.effect.type]
-                }]!`
+                `🌟 A luz sagrada restaurou +${nextHp - updatedPlayer.hp} HP!`
               );
+              updatedPlayer.hp = nextHp;
+            }
+
+            // Corte Circular Nv.3 aplica Sangramento
+            if (
+              skill.id === 'circular_slash' &&
+              rank >= 3 &&
+              updatedEnemy.hp > 0
+            ) {
+              updatedEnemy.statuses = [
+                ...updatedEnemy.statuses.filter((st) => st.type !== 'bleed'),
+                { type: 'bleed', duration: 2, dotDamage: 6 },
+              ];
+              turnLogs.push(
+                `🩸 ${updatedEnemy.name} sofreu [Sangramento]!`
+              );
+            }
+
+            // Golpe Atordoante Nv.3 também aplica Enfraquecimento
+            if (
+              skill.id === 'stunning_strike' &&
+              rank >= 3 &&
+              updatedEnemy.hp > 0
+            ) {
+              updatedEnemy.statuses = [
+                ...updatedEnemy.statuses.filter((st) => st.type !== 'weaken'),
+                { type: 'weaken', duration: 2 },
+              ];
+            }
+
+            // Efeitos de status padrão da skill (escalando com Nível da Habilidade)
+            if (skill.effect && updatedEnemy.hp > 0) {
+              let procChance = skill.effect.chance + (rank - 1) * 0.1;
+              if (skill.id === 'fireball' && rank === 3) procChance = 1.0;
+              if (skill.id === 'stunning_strike' && rank === 3) procChance = 1.0;
+
+              if (Math.random() < procChance) {
+                let dotDamage = skill.effect.dotDamage
+                  ? skill.effect.dotDamage + (rank - 1) * 4
+                  : undefined;
+
+                if (
+                  skill.effect.type === 'burn' &&
+                  treeRanks.keystone_archmage > 0
+                ) {
+                  dotDamage += 5;
+                }
+                if (
+                  skill.effect.type === 'poison' &&
+                  treeRanks.keystone_nightblade > 0
+                ) {
+                  dotDamage += 5;
+                }
+
+                const duration =
+                  skill.id === 'stab' && rank === 3
+                    ? 4
+                    : skill.effect.duration;
+
+                updatedEnemy.statuses = [
+                  ...updatedEnemy.statuses.filter(
+                    (st) => st.type !== skill.effect.type
+                  ),
+                  { ...skill.effect, duration, dotDamage },
+                ];
+                const effectNames = {
+                  burn: 'Queimadura',
+                  poison: 'Veneno',
+                  bleed: 'Sangramento',
+                  stun: 'Atordoamento',
+                  weaken: 'Enfraquecimento',
+                };
+                turnLogs.push(
+                  `⚡ ${updatedEnemy.name} sofreu [${
+                    effectNames[skill.effect.type]
+                  }]!`
+                );
+              }
             }
           }
         }
 
-        get()._resolveAfterPlayerTurn(updatedPlayer, updatedEnemy, turnLogs);
+        get()._resolveAfterPlayerTurn(
+          updatedPlayer,
+          updatedEnemy,
+          turnLogs,
+          nextMinions
+        );
       },
 
       useBattleItem: (itemId) => {
@@ -724,7 +1068,12 @@ export const useGameStore = create(
           updatedPlayer.mp = nextMp;
         }
 
-        get()._resolveAfterPlayerTurn(updatedPlayer, battle.enemy, [logMsg]);
+        get()._resolveAfterPlayerTurn(
+          updatedPlayer,
+          battle.enemy,
+          [logMsg],
+          battle.minions || 0
+        );
       },
 
       attemptFlee: () => {
@@ -751,9 +1100,14 @@ export const useGameStore = create(
             `🏃 Você conseguiu despistar ${battle.enemy.name} e recuar!`
           );
         } else {
-          get()._resolveAfterPlayerTurn(player, battle.enemy, [
-            `⚠️ Tentativa de fuga falhou! ${battle.enemy.name} bloqueou sua saída!`,
-          ]);
+          get()._resolveAfterPlayerTurn(
+            player,
+            battle.enemy,
+            [
+              `⚠️ Tentativa de fuga falhou! ${battle.enemy.name} bloqueou sua saída!`,
+            ],
+            battle.minions || 0
+          );
         }
       },
 
@@ -776,29 +1130,80 @@ export const useGameStore = create(
         });
       },
 
-      _resolveAfterPlayerTurn: (updatedPlayer, updatedEnemy, newLogs) => {
+      _resolveAfterPlayerTurn: (
+        updatedPlayer,
+        updatedEnemy,
+        newLogs,
+        activeMinions = 0
+      ) => {
         const state = get();
-        const { battle, pendingSceneId, currentSceneId, flags, journal, statsSummary } =
-          state;
+        const { battle, journal } = state;
 
-        // 1. Checar se o inimigo já caiu
+        // 1. Checar se o inimigo já caiu pelo golpe do jogador
         if (updatedEnemy.hp <= 0) {
           get()._handleBattleVictory(updatedPlayer, updatedEnemy, newLogs);
           return;
         }
 
-        // 2. Processar DoTs (Queimadura / Veneno) no inimigo
+        const eff = computeEffectiveStats(updatedPlayer);
+        const treeRanks = updatedPlayer.treeRanks || {};
+
+        // 2. Ataque Automático dos Lacaios Invocados (Esqueletos do Necromante: 1–3 dano/turno cada no Nv.1)
+        if (activeMinions > 0 && updatedEnemy.hp > 0) {
+          const { minDmg, maxDmg } = getSummonStats(updatedPlayer);
+          const rolls = [];
+          let totalMinionDmg = 0;
+
+          for (let i = 0; i < activeMinions; i++) {
+            const roll =
+              Math.floor(Math.random() * (maxDmg - minDmg + 1)) + minDmg;
+            rolls.push(roll);
+            totalMinionDmg += roll;
+          }
+
+          updatedEnemy.hp = Math.max(0, updatedEnemy.hp - totalMinionDmg);
+          newLogs.push(
+            `🦴 Legião de Esqueletos (${activeMinions}x) atacou causando ${totalMinionDmg} de dano (${rolls.join(' + ')})!`
+          );
+
+          // Talento Mestre Senhor dos Mortos: cada golpe de esqueleto cura +1 HP
+          if (treeRanks.keystone_lord_of_dead > 0) {
+            const nextHp = Math.min(eff.maxHp, updatedPlayer.hp + activeMinions);
+            const healed = nextHp - updatedPlayer.hp;
+            updatedPlayer.hp = nextHp;
+            if (healed > 0) {
+              newLogs.push(`🩸 Senhor dos Mortos drenou +${healed} HP para você.`);
+            }
+          }
+
+          if (updatedEnemy.hp <= 0) {
+            get()._handleBattleVictory(updatedPlayer, updatedEnemy, newLogs);
+            return;
+          }
+        }
+
+        // 3. Processar DoTs (Queimadura / Veneno / Sangramento) no inimigo
         let enemyStatuses = [...(updatedEnemy.statuses || [])];
         let isStunned = false;
         let isWeakened = false;
 
         enemyStatuses = enemyStatuses
           .map((st) => {
-            if (st.type === 'burn' || st.type === 'poison') {
+            if (
+              st.type === 'burn' ||
+              st.type === 'poison' ||
+              st.type === 'bleed'
+            ) {
               const dot = st.dotDamage || 8;
               updatedEnemy.hp = Math.max(0, updatedEnemy.hp - dot);
+              const label =
+                st.type === 'burn'
+                  ? '🔥 Queimadura'
+                  : st.type === 'bleed'
+                  ? '🩸 Sangramento'
+                  : '☠️ Veneno';
               newLogs.push(
-                `${st.type === 'burn' ? '🔥 Queimadura' : '☠️ Veneno'} causou ${dot} de dano em ${updatedEnemy.name}.`
+                `${label} causou ${dot} de dano em ${updatedEnemy.name}.`
               );
             }
             if (st.type === 'stun') isStunned = true;
@@ -814,13 +1219,12 @@ export const useGameStore = create(
           return;
         }
 
-        // 3. Turno do Inimigo
-        const eff = computeEffectiveStats(updatedPlayer);
-
+        // 4. Turno do Inimigo
         if (isStunned) {
-          newLogs.push(`💫 ${updatedEnemy.name} está atordoado e perdeu o turno!`);
+          newLogs.push(
+            `💫 ${updatedEnemy.name} está atordoado e perdeu o turno!`
+          );
         } else {
-          // Passiva do Ladino: 15% esquiva
           const dodgeChance =
             updatedPlayer.classInfo.id === 'rogue' ? 0.15 : 0.04;
           if (Math.random() < dodgeChance) {
@@ -838,14 +1242,13 @@ export const useGameStore = create(
             let rawEnemyDmg =
               updatedEnemy.atk * moveMult * (0.9 + Math.random() * 0.2);
             if (isWeakened) rawEnemyDmg *= 0.7;
-            if (updatedPlayer.classInfo.id === 'warrior') rawEnemyDmg *= 0.85; // Pele de Ferro
+            if (updatedPlayer.classInfo.id === 'warrior') rawEnemyDmg *= 0.85;
 
             let dmgToPlayer = Math.max(
               3,
               Math.round(rawEnemyDmg - eff.def * 0.45)
             );
 
-            // Absorção por escudo
             if (updatedPlayer.shield > 0) {
               const absorbed = Math.min(updatedPlayer.shield, dmgToPlayer);
               updatedPlayer.shield -= absorbed;
@@ -878,13 +1281,14 @@ export const useGameStore = create(
             battle: {
               ...battle,
               enemy: updatedEnemy,
+              minions: activeMinions,
               logs: [...battle.logs, ...newLogs, `💀 Você tombou em combate...`],
             },
           });
           return;
         }
 
-        // Passiva do Arcanista: Fluxo Astral (+8 MP por turno)
+        // Passiva do Arcanista/Necromante: Fluxo Astral (+8 MP por turno)
         if (updatedPlayer.classInfo.id === 'mage') {
           const nextMp = Math.min(eff.maxMp, updatedPlayer.mp + 8);
           if (nextMp > updatedPlayer.mp) {
@@ -906,13 +1310,14 @@ export const useGameStore = create(
           battle: {
             ...battle,
             enemy: updatedEnemy,
+            minions: activeMinions,
             turnCount: battle.turnCount + 1,
             logs: [...battle.logs, ...newLogs].slice(-18),
           },
         });
       },
 
-      _handleBattleVictory: (updatedPlayer, defeatedEnemy, newLogs) => {
+      _handleBattleVictory: (updatedPlayer, defeatedEnemy) => {
         const {
           pendingSceneId,
           currentSceneId,
@@ -932,14 +1337,14 @@ export const useGameStore = create(
           `Vitória contra ${defeatedEnemy.name}! +${defeatedEnemy.xp} XP, +${defeatedEnemy.gold} Ouro`,
         ];
 
-        // Passiva do Guardião Solar: Graça da Aurora (+15% HP Máx ao vencer)
+        // Passiva do Guardião Solar
         if (updatedPlayer.classInfo.id === 'paladin') {
           const heal = Math.round(eff.maxHp * 0.15);
           updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + heal);
           victoryNotes.push(`Graça da Aurora: +${heal} HP`);
         }
 
-        // Chance de saque de item (35% em combates normais, 100% em Chefe)
+        // Chance de saque de item
         if (defeatedEnemy.isBoss || Math.random() < 0.35) {
           const dropPool = ['health_potion', 'mana_elixir', 'smoke_bomb'];
           const dropped = dropPool[Math.floor(Math.random() * dropPool.length)];
@@ -950,11 +1355,20 @@ export const useGameStore = create(
           victoryNotes.push(`Saque: +1 ${ITEMS_CATALOG[dropped].name}!`);
         }
 
+        // Processar Level Up (concede +1 Ponto de Habilidade por nível ganho!)
+        const lvlCheck = processPendingLevelUps(updatedPlayer);
+        const finalPlayer = lvlCheck.updatedPlayer;
+        if (lvlCheck.levelsGained > 0) {
+          victoryNotes.push(
+            `🎉 Subiu para o Nível ${finalPlayer.level}! (+${lvlCheck.levelsGained} Ponto de Habilidade)`
+          );
+        }
+
         const targetSceneId = pendingSceneId || currentSceneId;
         const nextSceneObj = pendingSceneId
-          ? buildScene(targetSceneId, { player: updatedPlayer, flags })
+          ? buildScene(targetSceneId, { player: finalPlayer, flags })
           : currentScene ||
-            buildScene(targetSceneId, { player: updatedPlayer, flags });
+            buildScene(targetSceneId, { player: finalPlayer, flags });
 
         const updatedJournal = [
           ...journal,
@@ -965,10 +1379,8 @@ export const useGameStore = create(
           },
         ];
 
-        const leveledUp = updatedPlayer.xp >= updatedPlayer.xpToNext;
-
         set({
-          player: updatedPlayer,
+          player: finalPlayer,
           battle: null,
           currentSceneId: targetSceneId,
           currentScene: nextSceneObj,
@@ -982,68 +1394,146 @@ export const useGameStore = create(
             type: 'success',
             text: victoryNotes.join(' • '),
           },
-          phase: leveledUp ? 'levelup' : 'story',
+          phase: lvlCheck.levelsGained > 0 ? 'levelup' : 'story',
         });
       },
 
-      // 4. Evolução de Nível (escolha de nova habilidade ou bônus de atributos)
-      applyLevelUpReward: (reward) => {
-        const { player } = get();
-        if (!player) return;
+      // 4. Investir Ponto na Árvore de Habilidades da Classe
+      investSkillTreeNode: (nodeId) => {
+        const { player, phase } = get();
+        if (!player || (player.skillPoints || 0) <= 0) return;
 
-        const nextLevel = player.level + 1;
-        const leftoverXp = Math.max(0, player.xp - player.xpToNext);
-        const nextXpThreshold = Math.round(player.xpToNext * 1.45);
+        const tree = CLASS_SKILL_TREES[player.classInfo.id];
+        if (!tree) return;
 
-        const newBase = {
-          ...player.baseStats,
-          maxHp: player.baseStats.maxHp + 14,
-          maxMp: player.baseStats.maxMp + 8,
-          str: player.baseStats.str + 1,
-          int: player.baseStats.int + 1,
-          dex: player.baseStats.dex + 1,
-          def: player.baseStats.def + 1,
-        };
-
-        let newSkills = [...player.skills];
-        let bonusDesc = '';
-
-        if (reward.type === 'skill' && !newSkills.includes(reward.skillId)) {
-          newSkills.push(reward.skillId);
-          const sk = SKILLS.find((s) => s.id === reward.skillId);
-          bonusDesc = `Nova habilidade aprendida: ${sk?.name}!`;
-        } else if (reward.type === 'stat') {
-          if (reward.stat === 'vitality') {
-            newBase.maxHp += 22;
-            newBase.def += 2;
-            bonusDesc = `+22 HP Máx e +2 DEF adicionais!`;
-          } else {
-            newBase[reward.stat] += 3;
-            bonusDesc = `+3 ${reward.stat.toUpperCase()} adicional!`;
+        let targetNode = null;
+        let targetBranch = null;
+        for (const br of tree.branches) {
+          const found = br.nodes.find((n) => n.id === nodeId);
+          if (found) {
+            targetNode = found;
+            targetBranch = br;
+            break;
           }
         }
+        if (!targetNode || !targetBranch) return;
 
+        const currentRank = getNodeRank(player, targetNode);
+        if (currentRank >= targetNode.maxRank) return;
+
+        // Validar pré-requisitos do nó
+        const branchPointsSpent = targetBranch.nodes.reduce(
+          (acc, n) => acc + getNodeRank(player, n),
+          0
+        );
+        if (
+          targetNode.reqBranchPoints &&
+          branchPointsSpent < targetNode.reqBranchPoints
+        ) {
+          return;
+        }
+        if (targetNode.reqLevel && player.level < targetNode.reqLevel) {
+          return;
+        }
+        if (targetNode.reqNodeId) {
+          const reqNode = targetBranch.nodes.find(
+            (n) => n.id === targetNode.reqNodeId
+          );
+          if (!reqNode || getNodeRank(player, reqNode) <= 0) return;
+        }
+
+        const nextRank = currentRank + 1;
+        const newSkillLevels = { ...(player.skillLevels || {}) };
+        const newSkills = [...player.skills];
+        const newTreeRanks = { ...(player.treeRanks || {}) };
+        const newBaseStats = { ...player.baseStats };
+        const newWeaponsOwned = [...(player.weaponsOwned || [])];
+        let feedback = '';
+
+        if (targetNode.type === 'skill') {
+          newSkillLevels[targetNode.skillId] = nextRank;
+          if (!newSkills.includes(targetNode.skillId)) {
+            newSkills.push(targetNode.skillId);
+          }
+          // Se desbloqueou uma habilidade do 2º ramo de arma e ainda não tinha aquela arma na mochila, adiciona-a!
+          if (targetBranch.weaponId) {
+            const hasBranchWeapon = newWeaponsOwned.some(
+              (w) => w.id === targetBranch.weaponId
+            );
+            if (!hasBranchWeapon) {
+              const wpnObj = STARTING_WEAPONS.find(
+                (w) => w.id === targetBranch.weaponId
+              );
+              if (wpnObj) {
+                newWeaponsOwned.push(wpnObj);
+              }
+            }
+          }
+          feedback =
+            currentRank === 0
+              ? `Habilidade desbloqueada: ${targetNode.name} (Nv. 1)!`
+              : `${targetNode.name} aprimorada para o Nível ${nextRank}!`;
+        } else {
+          newTreeRanks[targetNode.id] = nextRank;
+          if (targetNode.statBonusPerRank) {
+            Object.entries(targetNode.statBonusPerRank).forEach(
+              ([stat, bonus]) => {
+                newBaseStats[stat] = (newBaseStats[stat] || 0) + bonus;
+              }
+            );
+          }
+          feedback =
+            targetNode.type === 'keystone'
+              ? `Talento Mestre desbloqueado: ${targetNode.name}!`
+              : `Talento aprimorado: ${targetNode.name} (${nextRank}/${targetNode.maxRank})!`;
+        }
+
+        const remainingPoints = (player.skillPoints || 0) - 1;
         const updatedPlayer = {
           ...player,
-          level: nextLevel,
-          xp: leftoverXp,
-          xpToNext: nextXpThreshold,
-          baseStats: newBase,
           skills: newSkills,
+          skillLevels: newSkillLevels,
+          treeRanks: newTreeRanks,
+          baseStats: newBaseStats,
+          weaponsOwned: newWeaponsOwned,
+          skillPoints: remainingPoints,
         };
 
         const eff = computeEffectiveStats(updatedPlayer);
-        updatedPlayer.hp = eff.maxHp;
-        updatedPlayer.mp = eff.maxMp;
+        if (targetNode.statBonusPerRank?.maxHp) {
+          updatedPlayer.hp = Math.min(
+            eff.maxHp,
+            updatedPlayer.hp + targetNode.statBonusPerRank.maxHp
+          );
+        }
+        if (targetNode.statBonusPerRank?.maxMp) {
+          updatedPlayer.mp = Math.min(
+            eff.maxMp,
+            updatedPlayer.mp + targetNode.statBonusPerRank.maxMp
+          );
+        }
 
         set({
           player: updatedPlayer,
-          phase: updatedPlayer.xp >= updatedPlayer.xpToNext ? 'levelup' : 'story',
+          phase:
+            phase === 'levelup' && remainingPoints <= 0 ? 'story' : phase,
           lastOutcome: {
             type: 'success',
-            text: `🎉 Subiu para o Nível ${nextLevel}! Vida e Mana restauradas • ${bonusDesc}`,
+            text: `🌳 Árvore de Habilidades: ${feedback}`,
           },
         });
+      },
+
+      closeLevelUpModal: () => {
+        if (get().phase === 'levelup') {
+          set({ phase: 'story' });
+        }
+      },
+
+      openSkillTreeModal: () => {
+        if (get().phase === 'story') {
+          set({ phase: 'levelup' });
+        }
       },
 
       // Resetar para criar novo personagem
@@ -1063,7 +1553,7 @@ export const useGameStore = create(
       },
     }),
     {
-      name: 'cronicas-eldoria-save-v1',
+      name: 'cronicas-eldoria-save-v2',
     }
   )
 );

@@ -8,8 +8,17 @@ import {
   Shield,
   Flame,
 } from 'lucide-react';
-import { useGameStore } from '../store/useGameStore';
-import { SKILLS, ITEMS_CATALOG } from '../data/characterData';
+import {
+  useGameStore,
+  getSkillRank,
+  getEffectiveSkillCost,
+  getSummonStats,
+} from '../store/useGameStore';
+import {
+  SKILLS,
+  ITEMS_CATALOG,
+  STARTING_WEAPONS,
+} from '../data/characterData';
 
 export default function BattleView() {
   const player = useGameStore((s) => s.player);
@@ -28,12 +37,19 @@ export default function BattleView() {
 
   if (!battle || !player) return null;
 
-  const { enemy, turnCount, logs, isRandomEncounter } = battle;
+  const { enemy, turnCount, logs, isRandomEncounter, minions = 0 } = battle;
   const enemyHpPct = Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100));
+  const summonInfo = getSummonStats(player);
+  const showMinionBar =
+    player.weapon?.id === 'necro_grimoire' || minions > 0;
+  const isRareWeapon = !STARTING_WEAPONS.some(
+    (w) => w.id === player.weapon?.id
+  );
 
   const statusLabels = {
     burn: { text: 'Queimando', cls: 'bg-orange-500/20 text-orange-300 border-orange-500/30' },
     poison: { text: 'Envenenado', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+    bleed: { text: 'Sangrando', cls: 'bg-red-500/20 text-red-300 border-red-500/30' },
     stun: { text: 'Atordoado', cls: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30' },
     weaken: { text: 'Enfraquecido', cls: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
   };
@@ -142,6 +158,46 @@ export default function BattleView() {
         )}
       </div>
 
+      {/* Legião Invocada (Necromante) */}
+      {showMinionBar && (
+        <div className="bg-emerald-950/25 border border-emerald-500/30 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Skull className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div>
+              <div className="text-xs font-bold text-emerald-200">
+                Legião Necromântica ({minions}/{summonInfo.maxMinions} Esqueletos)
+              </div>
+              <div className="text-[11px] text-stone-400">
+                Cada esqueleto ataca todo turno causando{' '}
+                <strong className="text-emerald-300">
+                  {summonInfo.minDmg}–{summonInfo.maxDmg}
+                </strong>{' '}
+                de dano direto
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {Array.from({ length: summonInfo.maxMinions }).map((_, idx) => {
+              const active = idx < minions;
+              return (
+                <div
+                  key={idx}
+                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition ${
+                    active
+                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 shadow-sm'
+                      : 'bg-stone-950/70 border-stone-800 text-stone-600'
+                  }`}
+                >
+                  <Skull className="w-3.5 h-3.5" />
+                  <span>#{idx + 1}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Log de Combate */}
       <div className="bg-stone-950 border border-stone-800 rounded-xl p-3 sm:p-4 h-36 sm:h-48 overflow-y-auto space-y-1.5 text-xs sm:text-sm font-mono">
         {logs.map((line, index) => (
@@ -242,11 +298,16 @@ export default function BattleView() {
             {player.skills.map((skId) => {
               const sk = SKILLS.find((s) => s.id === skId);
               if (!sk) return null;
-              const enoughMp = player.mp >= sk.cost;
-              const isBowRequiredBlocked = Boolean(sk.requiresWeapon && player.weapon?.id !== sk.requiresWeapon);
-              const isMeleeRequiredBlocked = Boolean(sk.requiresWeaponType === 'melee' && player.weapon?.id === 'longbow');
-              const isWeaponBlocked = isBowRequiredBlocked || isMeleeRequiredBlocked;
-              const canUse = enoughMp && !isWeaponBlocked;
+              const rank = getSkillRank(player, skId) || 1;
+              const effCost = getEffectiveSkillCost(player, sk);
+              const enoughMp = player.mp >= effCost;
+              const isWeaponBlocked =
+                !isRareWeapon &&
+                Boolean(sk.requiresWeapon && player.weapon?.id !== sk.requiresWeapon);
+              const isSummonCapReached =
+                sk.type === 'summon' && minions >= summonInfo.maxMinions;
+              const canUse =
+                enoughMp && !isWeaponBlocked && !isSummonCapReached;
 
               return (
                 <button
@@ -255,8 +316,8 @@ export default function BattleView() {
                   disabled={!canUse}
                   onClick={() => performSkill(sk.id)}
                   className={`p-3 sm:p-3.5 rounded-xl border text-left transition ${
-                    isWeaponBlocked
-                      ? 'opacity-40 cursor-not-allowed bg-stone-950/40 border-stone-900'
+                    isWeaponBlocked || isSummonCapReached
+                      ? 'opacity-45 cursor-not-allowed bg-stone-950/40 border-stone-900'
                       : !enoughMp
                       ? 'opacity-50 cursor-not-allowed bg-stone-950/80 border-stone-800'
                       : 'bg-stone-950/80 hover:bg-purple-950/30 border-stone-800 hover:border-purple-500/50 active:scale-[0.99]'
@@ -266,10 +327,15 @@ export default function BattleView() {
                     <span className="font-semibold text-stone-100 text-xs sm:text-sm flex items-center gap-1.5 truncate">
                       {sk.type === 'buff' ? (
                         <Shield className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-cyan-400 shrink-0" />
+                      ) : sk.type === 'summon' ? (
+                        <Skull className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-emerald-400 shrink-0" />
                       ) : (
                         <Zap className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-purple-400 shrink-0" />
                       )}
                       <span className="truncate">{sk.name}</span>
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 font-bold shrink-0">
+                        Nv.{rank}
+                      </span>
                     </span>
                     <span
                       className={`text-[11px] sm:text-xs px-2 py-0.5 rounded font-semibold shrink-0 ${
@@ -278,12 +344,17 @@ export default function BattleView() {
                           : 'bg-blue-500/20 text-blue-300'
                       }`}
                     >
-                      {sk.cost} MP
+                      {effCost} MP
                     </span>
                   </div>
                   <p className="text-[11px] sm:text-xs text-stone-400 mt-1 leading-snug">
                     {sk.description}
                   </p>
+                  {isSummonCapReached && (
+                    <div className="mt-1 text-[10px] font-semibold text-emerald-400">
+                      ✓ Legião Máxima ativa ({minions}/{summonInfo.maxMinions})
+                    </div>
+                  )}
                   {isWeaponBlocked && (
                     <div className="mt-1 text-[10px] font-medium text-amber-400/90">
                       🔒 Incompatível com {player.weapon?.name}

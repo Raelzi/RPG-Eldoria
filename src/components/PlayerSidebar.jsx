@@ -9,8 +9,13 @@ import {
   RotateCcw,
   ShieldAlert,
   Zap,
+  GitBranch,
 } from 'lucide-react';
-import { useGameStore } from '../store/useGameStore';
+import {
+  useGameStore,
+  getSkillRank,
+  getEffectiveSkillCost,
+} from '../store/useGameStore';
 import { ITEMS_CATALOG, SKILLS } from '../data/characterData';
 
 export default function PlayerSidebar() {
@@ -20,6 +25,8 @@ export default function PlayerSidebar() {
   const getEffectiveStats = useGameStore((s) => s.getEffectiveStats);
   const useItemOutOfBattle = useGameStore((s) => s.useItemOutOfBattle);
   const equipWeapon = useGameStore((s) => s.equipWeapon);
+  const openSkillTreeModal = useGameStore((s) => s.openSkillTreeModal);
+  const closeLevelUpModal = useGameStore((s) => s.closeLevelUpModal);
   const resetGame = useGameStore((s) => s.resetGame);
 
   const [activeTab, setActiveTab] = useState('stats'); // 'stats' | 'bag' | 'journal'
@@ -114,6 +121,33 @@ export default function PlayerSidebar() {
           </div>
         </div>
       </div>
+
+      {/* Botão Rápido: Árvore de Habilidades */}
+      {(phase === 'story' || phase === 'levelup') && (
+        <button
+          type="button"
+          onClick={() =>
+            phase === 'levelup' ? closeLevelUpModal() : openSkillTreeModal()
+          }
+          className={`w-full py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-between transition ${
+            (player.skillPoints || 0) > 0
+              ? 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-400 text-amber-200 shadow-md shadow-amber-950/30'
+              : phase === 'levelup'
+              ? 'bg-stone-800 border-stone-600 text-stone-200'
+              : 'bg-stone-950/80 hover:bg-stone-800 border-stone-800 text-stone-300'
+          }`}
+        >
+          <span className="flex items-center gap-1.5">
+            <GitBranch className="w-3.5 h-3.5 text-amber-400" />
+            {phase === 'levelup' ? 'Fechar Árvore' : 'Árvore de Habilidades'}
+          </span>
+          {(player.skillPoints || 0) > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[10px] font-extrabold">
+              +{player.skillPoints} PH
+            </span>
+          )}
+        </button>
+      )}
 
       {/* Botão de Toggle em Telas Pequenas */}
       <div className="lg:hidden pt-1">
@@ -228,6 +262,8 @@ export default function PlayerSidebar() {
             {player.skills.map((skId) => {
               const sk = SKILLS.find((s) => s.id === skId);
               if (!sk) return null;
+              const rank = getSkillRank(player, skId) || 1;
+              const effCost = getEffectiveSkillCost(player, sk);
               return (
                 <div
                   key={sk.id}
@@ -237,8 +273,11 @@ export default function PlayerSidebar() {
                     <span className="flex items-center gap-1">
                       <Zap className="w-3 h-3 text-purple-400" />
                       {sk.name}
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 font-semibold">
+                        Nv.{rank}
+                      </span>
                     </span>
-                    <span className="text-blue-300">{sk.cost} MP</span>
+                    <span className="text-blue-300">{effCost} MP</span>
                   </div>
                   <p className="text-[11px] text-stone-400 mt-0.5">
                     {sk.description}

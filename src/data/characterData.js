@@ -25,10 +25,10 @@ export const CLASSES = [
   },
   {
     id: 'mage',
-    name: 'Arcanista do Véu',
-    tagline: 'Tecelão de chamas astrais e lampejos arcanos',
+    name: 'Arcanista / Necromante',
+    tagline: 'Mestre das chamas astrais e senhor dos mortos',
     description:
-      'Estudioso das torres esquecidas que canaliza energias mágicas destrutivas para aniquilar inimigos com feitiços arcanos ou tomo ancestral.',
+      'Estudioso das artes proibidas: incinera inimigos com seu Cajado ou ergue uma legião de esqueletos usando o Grimório Necromântico.',
     icon: 'Flame',
     color: 'purple',
     baseStats: {
@@ -132,14 +132,14 @@ export const STARTING_WEAPONS = [
     flavorVerb: 'canaliza poder flamejante com seu Cajado',
   },
   {
-    id: 'spellbook',
+    id: 'necro_grimoire',
     classId: 'mage',
-    name: 'Livro de Magias',
-    type: 'Tomo Místico',
+    name: 'Grimório Necromântico',
+    type: 'Necromancia',
     scalingStat: 'int',
-    description: 'Grimório repleto de encantamentos de proteção e disparos glaciais ancestrais.',
-    bonuses: { str: 0, def: 3, maxHp: 5, int: 7, dex: 0, maxMp: 25, critChance: 0 },
-    flavorVerb: 'invoca feitiços recitando as páginas do seu Livro de Magias',
+    description: 'Tomo encadernado em couro sombrio capaz de erguer esqueletos leais e drenar a alma dos vivos.',
+    bonuses: { str: 0, def: 2, maxHp: 10, int: 7, dex: 0, maxMp: 25, critChance: 0 },
+    flavorVerb: 'projeta sombras necróticas com seu Grimório Necromântico',
   },
 
   // Ladino
@@ -293,29 +293,29 @@ export const SKILLS = [
     description: 'Move-se em um clarão de luz arcana: ganha Escudo protetor e ataca a mente do inimigo.',
   },
 
-  // Mago — Livro de Magias
+  // Mago — Grimório Necromântico (Necromante)
   {
-    id: 'frost_shot',
-    name: 'Tiro de Gelo',
+    id: 'summon_skeleton',
+    name: 'Invocar Esqueleto',
     classId: 'mage',
-    requiresWeapon: 'spellbook',
-    cost: 14,
-    type: 'magic',
-    scaling: 'int',
-    multiplier: 1.75,
-    effect: { type: 'weaken', chance: 0.85, duration: 2 },
-    description: 'Dispara estilhaços glaciais das páginas arcanas (175% INT), reduzindo o ataque do oponente por 2 turnos.',
+    requiresWeapon: 'necro_grimoire',
+    cost: 12,
+    type: 'summon',
+    maxMinions: 3,
+    minDmg: 1,
+    maxDmg: 3,
+    description: 'Gasta o turno para erguer 1 Esqueleto (máx. 3). Seus lacaios atacam todo turno causando 1–3 de dano cada.',
   },
   {
-    id: 'mana_shield',
-    name: 'Escudo de Mana',
+    id: 'soul_drain',
+    name: 'Drenar Alma',
     classId: 'mage',
-    requiresWeapon: 'spellbook',
-    cost: 16,
-    type: 'buff',
+    requiresWeapon: 'necro_grimoire',
+    cost: 15,
+    type: 'drain',
     scaling: 'int',
-    effect: { type: 'shield', duration: 3, defBonus: 12 },
-    description: 'Converte poder místico em barreira impenetrável: ganha grande Escudo Mágico e restaura um pouco de HP.',
+    multiplier: 1.55,
+    description: 'Drena a essência vital (155% INT + bônus por Esqueleto ativo) e restaura 40% do dano causado como Vida.',
   },
 
   // Ladino — Adagas de Aço
