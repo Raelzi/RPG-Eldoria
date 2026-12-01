@@ -17,6 +17,7 @@ import {
   CLASS_SKILL_TREES,
   SKILL_UPGRADE_NOTES,
 } from '../data/skillTreeData';
+import { getWeaponArchetype } from '../data/characterData';
 
 export default function LevelUpModal() {
   const player = useGameStore((s) => s.player);
@@ -75,7 +76,8 @@ export default function LevelUpModal() {
       {/* 2 Ramos da Classe */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {tree.branches.map((branch) => {
-          const isEquippedWeapon = player.weapon?.id === branch.weaponId;
+          const isEquippedWeapon =
+            getWeaponArchetype(player.weapon) === branch.weaponId;
           const branchPointsSpent = branch.nodes.reduce(
             (acc, n) => acc + getNodeRank(player, n),
             0

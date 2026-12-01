@@ -17,7 +17,8 @@ import {
 import {
   SKILLS,
   ITEMS_CATALOG,
-  STARTING_WEAPONS,
+  getWeaponArchetype,
+  resolveWeaponData,
 } from '../data/characterData';
 
 export default function BattleView() {
@@ -40,18 +41,38 @@ export default function BattleView() {
   const { enemy, turnCount, logs, isRandomEncounter, minions = 0 } = battle;
   const enemyHpPct = Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100));
   const summonInfo = getSummonStats(player);
+  const resolvedWeapon = resolveWeaponData(player.weapon) || player.weapon;
+  const activeArchetype = getWeaponArchetype(resolvedWeapon);
   const showMinionBar =
-    player.weapon?.id === 'necro_grimoire' || minions > 0;
-  const isRareWeapon = !STARTING_WEAPONS.some(
-    (w) => w.id === player.weapon?.id
+    activeArchetype === 'necro_grimoire' ||
+    resolvedWeapon?.allowsNecromancy ||
+    minions > 0;
+
+  const availableBattleItems = Object.entries(ITEMS_CATALOG).filter(
+    ([id]) => (player.inventory[id] || 0) > 0
   );
 
   const statusLabels = {
-    burn: { text: 'Queimando', cls: 'bg-orange-500/20 text-orange-300 border-orange-500/30' },
-    poison: { text: 'Envenenado', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
-    bleed: { text: 'Sangrando', cls: 'bg-red-500/20 text-red-300 border-red-500/30' },
-    stun: { text: 'Atordoado', cls: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30' },
-    weaken: { text: 'Enfraquecido', cls: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
+    burn: {
+      text: 'Queimando',
+      cls: 'bg-orange-500/20 text-orange-300 border-orange-500/30',
+    },
+    poison: {
+      text: 'Envenenado',
+      cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+    },
+    bleed: {
+      text: 'Sangrando',
+      cls: 'bg-red-500/20 text-red-300 border-red-500/30',
+    },
+    stun: {
+      text: 'Atordoado',
+      cls: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30',
+    },
+    weaken: {
+      text: 'Enfraquecido',
+      cls: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
+    },
   };
 
   return (
@@ -65,19 +86,26 @@ export default function BattleView() {
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4">
-          <span
-            className={`text-[10px] sm:text-xs uppercase tracking-widest font-bold px-2.5 py-0.5 sm:py-1 rounded-full border ${
-              enemy.isBoss
-                ? 'bg-red-500/20 text-red-300 border-red-500/40'
-                : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-            }`}
-          >
-            {enemy.isBoss
-              ? 'Chefe da Cidadela'
-              : isRandomEncounter
-              ? 'Batalha Aleatória'
-              : 'Combate'}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`text-[10px] sm:text-xs uppercase tracking-widest font-bold px-2.5 py-0.5 sm:py-1 rounded-full border ${
+                enemy.isBoss
+                  ? 'bg-red-500/20 text-red-300 border-red-500/40'
+                  : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+              }`}
+            >
+              {enemy.isBoss
+                ? 'Confronto Decisivo'
+                : isRandomEncounter
+                ? 'Encontro de Bioma'
+                : 'Combate'}
+            </span>
+            {enemy.creatureType && (
+              <span className="text-[10px] sm:text-xs px-2.5 py-0.5 sm:py-1 rounded-full bg-stone-950 border border-stone-700 text-stone-300 font-semibold">
+                {enemy.creatureType} • ND {enemy.ndLabel || '1'}
+              </span>
+            )}
+          </div>
           <span className="text-xs text-stone-400 font-medium">
             Turno {turnCount}
           </span>
@@ -105,7 +133,9 @@ export default function BattleView() {
                   (Nv. {enemy.level})
                 </span>
               </h2>
-              <p className="text-[11px] sm:text-xs text-stone-400 truncate">{enemy.title}</p>
+              <p className="text-[11px] sm:text-xs text-stone-400 truncate">
+                {enemy.title}
+              </p>
             </div>
           </div>
 
@@ -124,7 +154,9 @@ export default function BattleView() {
         {/* Barra de Vida do Inimigo */}
         <div className="mt-4 sm:mt-5">
           <div className="flex justify-between text-xs mb-1">
-            <span className="text-stone-300 font-medium text-[11px] sm:text-xs">Vitalidade do Inimigo</span>
+            <span className="text-stone-300 font-medium text-[11px] sm:text-xs">
+              Vitalidade do Inimigo
+            </span>
             <span className="font-bold text-red-300 text-xs">
               {enemy.hp} / {enemy.maxHp} HP
             </span>
@@ -165,7 +197,8 @@ export default function BattleView() {
             <Skull className="w-4 h-4 text-emerald-400 shrink-0" />
             <div>
               <div className="text-xs font-bold text-emerald-200">
-                Legião Necromântica ({minions}/{summonInfo.maxMinions} Esqueletos)
+                Legião Necromântica ({minions}/{summonInfo.maxMinions}{' '}
+                Esqueletos)
               </div>
               <div className="text-[11px] text-stone-400">
                 Cada esqueleto ataca todo turno causando{' '}
@@ -244,7 +277,7 @@ export default function BattleView() {
               }`}
             >
               <FlaskConical className="w-3.5 h-3.5" />
-              Itens
+              Itens ({availableBattleItems.length})
             </button>
           </div>
         </div>
@@ -265,7 +298,8 @@ export default function BattleView() {
                   Ataque com {player.weapon.name}
                 </div>
                 <div className="text-[11px] sm:text-xs text-stone-400">
-                  Sem custo • Regenera +5 Mana
+                  Sem custo • Regenera +
+                  {5 + (player.weapon?.magicPassive?.bonusMpOnAttack || 0)} Mana
                 </div>
               </div>
             </div>
@@ -301,9 +335,9 @@ export default function BattleView() {
               const rank = getSkillRank(player, skId) || 1;
               const effCost = getEffectiveSkillCost(player, sk);
               const enoughMp = player.mp >= effCost;
-              const isWeaponBlocked =
-                !isRareWeapon &&
-                Boolean(sk.requiresWeapon && player.weapon?.id !== sk.requiresWeapon);
+              const isWeaponBlocked = Boolean(
+                sk.requiresWeapon && activeArchetype !== sk.requiresWeapon
+              );
               const isSummonCapReached =
                 sk.type === 'summon' && minions >= summonInfo.maxMinions;
               const canUse =
@@ -364,9 +398,13 @@ export default function BattleView() {
               );
             })}
           </div>
+        ) : availableBattleItems.length === 0 ? (
+          <div className="pt-3 border-t border-stone-800 text-xs text-stone-400 text-center py-3">
+            Nenhuma poção ou item consumível disponível na mochila no momento.
+          </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-2 border-t border-stone-800">
-            {Object.entries(ITEMS_CATALOG).map(([id, item]) => {
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 pt-2 border-t border-stone-800">
+            {availableBattleItems.map(([id, item]) => {
               const qty = player.inventory[id] || 0;
               return (
                 <button

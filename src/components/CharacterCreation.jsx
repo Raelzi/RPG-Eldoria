@@ -249,11 +249,9 @@ export default function CharacterCreation() {
                       <span className="font-semibold text-stone-100 text-sm">
                         {wpn.name}
                       </span>
-                      {isRec && (
-                        <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                          Padrão
-                        </span>
-                      )}
+                      <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">
+                        {wpn.subClass || (isRec ? 'Padrão' : '')}
+                      </span>
                     </div>
                     <div className="text-[11px] text-stone-400 mt-0.5">
                       Tipo: {wpn.type} • Escala com{' '}

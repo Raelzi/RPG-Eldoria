@@ -1,10 +1,12 @@
+import { MAGIC_WEAPONS } from './dndContentData';
+
 export const CLASSES = [
   {
     id: 'warrior',
-    name: 'Guerreiro da Vanguarda',
-    tagline: 'Mestre do aço e muralha intransponível',
+    name: 'Guerreiro / Berserker',
+    tagline: 'Muralha de escudo ou fúria colossal de duas mãos',
     description:
-      'Veterano de incontáveis cercos nas fronteiras de Eldoria. Suporta golpes brutais enquanto esmaga a linha de frente inimiga.',
+      'Mestre do aço nas fronteiras de Eldoria: defenda a vanguarda com Espada e Escudo como Guerreiro ou dilacere tudo com armas colossais como Berserker.',
     icon: 'Shield',
     color: 'red',
     baseStats: {
@@ -28,7 +30,7 @@ export const CLASSES = [
     name: 'Arcanista / Necromante',
     tagline: 'Mestre das chamas astrais e senhor dos mortos',
     description:
-      'Estudioso das artes proibidas: incinera inimigos com seu Cajado ou ergue uma legião de esqueletos usando o Grimório Necromântico.',
+      'Estudioso das artes proibidas: incinera inimigos com seu Cajado como Arcanista ou ergue uma legião de esqueletos usando o Grimório como Necromante.',
     icon: 'Flame',
     color: 'purple',
     baseStats: {
@@ -49,10 +51,10 @@ export const CLASSES = [
   },
   {
     id: 'rogue',
-    name: 'Ladino das Sombras',
-    tagline: 'Letal, silencioso e sempre um passo à frente',
+    name: 'Ladino / Arqueiro',
+    tagline: 'Punhais letais nas sombras ou disparos mortais à distância',
     description:
-      'Sobrevivente dos becos de Porto Cinzento. Explora pontos fracos com precisão cirúrgica, punhais afiados ou flechas mortais.',
+      'Especialista em precisão letal: execute alvos de perto com veneno e Adagas como Ladino ou domine o campo à distância com seu Arco como Arqueiro.',
     icon: 'Sword',
     color: 'emerald',
     baseStats: {
@@ -66,17 +68,17 @@ export const CLASSES = [
     },
     passive: {
       name: 'Golpe Oportuno',
-      description: 'Acertos críticos causam 200% de dano (em vez de 150%) e concedem +15% de chance de esquiva.',
+      description: 'Acertos críticos causam dano ampliado e concedem +15% de chance de esquiva.',
     },
     recommendedWeapon: 'twin_daggers',
     recommendedSkills: ['crit_slash'],
   },
   {
     id: 'paladin',
-    name: 'Guardião Solar',
-    tagline: 'Campeão juramentado da Chama Primeira',
+    name: 'Paladino / Pacto Quebrado',
+    tagline: 'Campeão sagrado da luz ou cavaleiro profano do perjuro',
     description:
-      'Combina marcialidade pesada com bênçãos sagradas, capaz tanto de punir abominações com a luz quanto de esmagar com o martelo consagrado.',
+      'Siga a Chama Primeira esmagando o mal com o Martelo Sagrado como Paladino, ou canalize sombras proibidas empunhando a Espada do Pacto Quebrado.',
     icon: 'Sparkles',
     color: 'amber',
     baseStats: {
@@ -89,7 +91,7 @@ export const CLASSES = [
       critChance: 0,
     },
     passive: {
-      name: 'Graça da Aurora',
+      name: 'Voto Imortal',
       description: 'Restaura automaticamente 15% do HP máximo ao vencer qualquer batalha.',
     },
     recommendedWeapon: 'warhammer_shield',
@@ -98,34 +100,46 @@ export const CLASSES = [
 ];
 
 export const STARTING_WEAPONS = [
-  // Guerreiro
+  // Guerreiro / Berserker
   {
     id: 'two_handed_sword',
     classId: 'warrior',
+    subClass: 'Berserker',
+    archetypeId: 'two_handed_sword',
+    compatibleClasses: ['warrior'],
+    rarity: 'comum',
     name: 'Espada de Duas Mãos',
-    type: 'Pesada',
+    type: 'Berserker • Pesada',
     scalingStat: 'str',
-    description: 'Montante massivo empunhado com as duas mãos para desferir golpes arrasadores com alto alcance.',
+    description: 'Montante massivo empunhado com as duas mãos para desferir golpes furiosos em arco.',
     bonuses: { str: 8, def: 1, maxHp: 10, int: 0, dex: 0, maxMp: 0, critChance: 0 },
     flavorVerb: 'desfere um golpe devastador com sua Espada de Duas Mãos',
   },
   {
     id: 'sword_and_shield',
     classId: 'warrior',
+    subClass: 'Guerreiro',
+    archetypeId: 'sword_and_shield',
+    compatibleClasses: ['warrior'],
+    rarity: 'comum',
     name: 'Espada e Escudo',
-    type: 'Equilibrada',
+    type: 'Guerreiro • Equilibrada',
     scalingStat: 'str',
-    description: 'Combinação clássica que une corte seguro e uma sólida proteção metálica contra investidas.',
+    description: 'Combinação clássica do Guerreiro que une corte seguro e sólida proteção metálica.',
     bonuses: { str: 4, def: 5, maxHp: 15, int: 0, dex: 0, maxMp: 0, critChance: 0 },
     flavorVerb: 'golpeia com firmeza alternando sua Espada e Escudo',
   },
 
-  // Mago
+  // Arcanista / Necromante
   {
     id: 'runic_staff',
     classId: 'mage',
+    subClass: 'Arcanista',
+    archetypeId: 'runic_staff',
+    compatibleClasses: ['mage'],
+    rarity: 'comum',
     name: 'Cajado',
-    type: 'Arcana',
+    type: 'Arcanista • Arcana',
     scalingStat: 'int',
     description: 'Cajado entalhado em carvalho com cristal focalizador que intensifica labaredas e lampejos mágicos.',
     bonuses: { str: 0, def: 1, maxHp: 0, int: 8, dex: 1, maxMp: 20, critChance: 0 },
@@ -134,88 +148,165 @@ export const STARTING_WEAPONS = [
   {
     id: 'necro_grimoire',
     classId: 'mage',
+    subClass: 'Necromante',
+    archetypeId: 'necro_grimoire',
+    compatibleClasses: ['mage'],
+    allowsNecromancy: true,
+    rarity: 'comum',
     name: 'Grimório Necromântico',
-    type: 'Necromancia',
+    type: 'Necromante • Necromancia',
     scalingStat: 'int',
     description: 'Tomo encadernado em couro sombrio capaz de erguer esqueletos leais e drenar a alma dos vivos.',
     bonuses: { str: 0, def: 2, maxHp: 10, int: 7, dex: 0, maxMp: 25, critChance: 0 },
     flavorVerb: 'projeta sombras necróticas com seu Grimório Necromântico',
   },
 
-  // Ladino
+  // Ladino / Arqueiro
   {
     id: 'twin_daggers',
     classId: 'rogue',
+    subClass: 'Ladino',
+    archetypeId: 'twin_daggers',
+    compatibleClasses: ['rogue'],
+    rarity: 'comum',
     name: 'Adagas de aço',
-    type: 'Ágil',
+    type: 'Ladino • Ágil',
     scalingStat: 'dex',
-    description: 'Duas lâminas de aço afiado perfeitamente balanceadas para ataques rápidos e fatais.',
+    description: 'Duas lâminas curtas perfeitamente balanceadas para ataques furtivos rápidos e letais.',
     bonuses: { str: 2, def: 0, maxHp: 0, int: 0, dex: 6, maxMp: 5, critChance: 12 },
     flavorVerb: 'corta com rapidez usando suas Adagas de aço',
   },
   {
     id: 'longbow',
     classId: 'rogue',
+    subClass: 'Arqueiro',
+    archetypeId: 'longbow',
+    compatibleClasses: ['rogue'],
+    rarity: 'comum',
     name: 'Arco de Madeira',
-    type: 'Distância',
+    type: 'Arqueiro • Distância',
     scalingStat: 'dex',
-    description: 'Arco flexível entalhado em madeira resistente, ótimo para disparos de longa distância.',
+    description: 'Arco longo flexível entalhado para Arqueiros dominarem o combate à distância.',
     bonuses: { str: 3, def: 0, maxHp: 5, int: 1, dex: 5, maxMp: 0, critChance: 9 },
     flavorVerb: 'dispara uma flecha certeira com seu Arco de Madeira',
   },
 
-  // Paladino
+  // Paladino / Pacto Quebrado
   {
     id: 'warhammer_shield',
     classId: 'paladin',
+    subClass: 'Paladino',
+    archetypeId: 'warhammer_shield',
+    compatibleClasses: ['paladin'],
+    rarity: 'comum',
     name: 'Martelo Meu Consagrado',
-    type: 'Sagrada',
+    type: 'Paladino • Sagrada',
     scalingStat: 'str',
-    description: 'Martelo sagrado de uma mão empunhado junto a um escudo bento, unindo concussão atordoante e bênção.',
+    description: 'Martelo sagrado empunhado junto a um escudo bento, unindo concussão atordoante e bênção solar.',
     bonuses: { str: 5, def: 4, maxHp: 15, int: 3, dex: 0, maxMp: 10, critChance: 0 },
     flavorVerb: 'esmaga com autoridade usando o Martelo Meu Consagrado',
   },
   {
     id: 'longsword_shield',
     classId: 'paladin',
-    name: 'Espada longa e Escudo',
-    type: 'Defensiva Sagrada',
+    subClass: 'Pacto Quebrado',
+    archetypeId: 'longsword_shield',
+    compatibleClasses: ['paladin'],
+    rarity: 'comum',
+    name: 'Espada do Pacto Quebrado',
+    type: 'Pacto Quebrado • Profana',
     scalingStat: 'str',
-    description: 'Lâmina nobre acompanhada de grande escudo juramentado, canalizando escudos divinos e retribuição solar.',
+    description: 'Espada longa escurecida e escudo de ferro juramentado às sombras, canalizando barreiras e chamas do perjuro.',
     bonuses: { str: 4, def: 6, maxHp: 20, int: 4, dex: 0, maxMp: 10, critChance: 0 },
-    flavorVerb: 'desfere um corte sagrado com sua Espada longa e Escudo',
+    flavorVerb: 'desfere um corte sombrio com sua Espada do Pacto Quebrado',
   },
 ];
 
 export const LOOT_WEAPONS = [
+  ...MAGIC_WEAPONS,
   {
     id: 'ember_blade',
     name: 'Lâmina das Brasas Eternas',
-    type: 'Rara • Fogo',
+    classId: 'warrior',
+    subClass: 'Berserker',
+    archetypeId: 'two_handed_sword',
+    rarity: 'muito_raro',
+    sellPrice: 85,
+    compatibleClasses: ['warrior'],
+    type: 'Berserker • Duas Mãos Ígnea',
     scalingStat: 'str',
-    description: 'O metal desta espada nunca esfria, deixando rastros incandescentes no ar.',
-    bonuses: { str: 10, def: 3, maxHp: 20, int: 4, dex: 2, maxMp: 0, critChance: 6 },
+    description: 'Montante rubro incandescente exclusiva de Berserkers (+5 dano de fogo extra).',
+    bonuses: { str: 12, def: 2, maxHp: 20, int: 0, dex: 2, maxMp: 0, critChance: 8 },
     flavorVerb: 'rasga o ar em chamas com a Lâmina das Brasas',
+    magicPassive: { bonusFlatDmg: 5 },
   },
   {
     id: 'void_scepter',
     name: 'Cetro do Eclipse',
-    type: 'Rara • Astral',
+    classId: 'mage',
+    subClass: 'Arcanista',
+    archetypeId: 'runic_staff',
+    rarity: 'raro',
+    sellPrice: 60,
+    compatibleClasses: ['mage'],
+    type: 'Arcanista • Cajado Astral',
     scalingStat: 'int',
-    description: 'Artefato proibido que drena a luz ao redor e multiplica o poder místico.',
-    bonuses: { str: 0, def: 2, maxHp: 10, int: 12, dex: 3, maxMp: 35, critChance: 8 },
+    description: 'Cajado astral dos Arcanistas que multiplica o poder místico (+3 dano e +2 MP por ataque).',
+    bonuses: { str: 0, def: 2, maxHp: 10, int: 11, dex: 2, maxMp: 30, critChance: 6 },
     flavorVerb: 'canaliza energia abissal pelo Cetro do Eclipse',
+    magicPassive: { bonusMpOnAttack: 2, bonusFlatDmg: 3 },
   },
   {
     id: 'whisper_fang',
     name: 'Presas do Vento Noturno',
-    type: 'Rara • Sombra',
+    classId: 'rogue',
+    subClass: 'Ladino',
+    archetypeId: 'twin_daggers',
+    rarity: 'lendario',
+    sellPrice: 125,
+    compatibleClasses: ['rogue'],
+    type: 'Ladino • Adagas Lendárias',
     scalingStat: 'dex',
-    description: 'Lâminas tão leves que parecem feitas de fumaça condensada.',
-    bonuses: { str: 4, def: 1, maxHp: 10, int: 2, dex: 11, maxMp: 15, critChance: 18 },
+    description: 'Adagas gêmeas lendárias feitas de sombra condensada (+18% Crítico e drena +6 HP em críticos).',
+    bonuses: { str: 4, def: 2, maxHp: 15, int: 0, dex: 13, maxMp: 15, critChance: 18 },
     flavorVerb: 'perfura as sombras com as Presas do Vento Noturno',
+    magicPassive: { lifestealOnHit: 0, lifestealOnCrit: 6, bonusFlatDmg: 4 },
   },
 ];
+
+export function resolveWeaponData(weapon) {
+  if (!weapon) return null;
+  const canonical =
+    STARTING_WEAPONS.find((w) => w.id === weapon.id) ||
+    LOOT_WEAPONS.find((w) => w.id === weapon.id);
+  return canonical
+    ? { ...weapon, ...canonical, rarity: canonical.rarity || 'comum' }
+    : weapon;
+}
+
+export function getWeaponArchetype(weapon) {
+  const resolved = resolveWeaponData(weapon);
+  if (!resolved) return null;
+  return resolved.archetypeId || resolved.id;
+}
+
+export function getWeaponCompatibleClasses(weapon) {
+  const resolved = resolveWeaponData(weapon);
+  if (!resolved) return [];
+  if (
+    Array.isArray(resolved.compatibleClasses) &&
+    resolved.compatibleClasses.length > 0
+  ) {
+    return resolved.compatibleClasses;
+  }
+  if (resolved.classId) return [resolved.classId];
+  return [];
+}
+
+export function isWeaponCompatible(weapon, classId) {
+  if (!weapon || !classId) return false;
+  return getWeaponCompatibleClasses(weapon).includes(classId);
+}
 
 export const SKILLS = [
   // Guerreiro — Espada de Duas Mãos
@@ -396,52 +487,91 @@ export const SKILLS = [
     description: 'Encanta o martelo com fogo solar: aumenta muito o poder de ataque por 3 turnos e cura ferimentos.',
   },
 
-  // Paladino — Espada longa e Escudo
+  // Paladino — Pacto Quebrado (Espada do Pacto Quebrado)
   {
     id: 'divine_shield',
-    name: 'Escudo Divino',
+    name: 'Égide Profana',
     classId: 'paladin',
     requiresWeapon: 'longsword_shield',
     cost: 14,
     type: 'buff',
     scaling: 'def',
     effect: { type: 'shield', duration: 3, defBonus: 12 },
-    description: 'Ergue o grande escudo juramentado: projeta uma barreira sacra sólida (+12 DEF) e absorve danos.',
+    description: 'Ergue o escudo do perjuro: projeta uma barreira sombria (+12 DEF) que absorve impactos e drena vigor.',
   },
   {
     id: 'punishing_light',
-    name: 'Luz Punitiva',
+    name: 'Chama do Pacto Quebrado',
     classId: 'paladin',
     requiresWeapon: 'longsword_shield',
     cost: 16,
     type: 'magic',
     scaling: 'str',
     multiplier: 1.85,
-    description: 'Lança um feixe radiante da ponta da espada longa (185% FOR + INT) que expurga o inimigo e cura seu HP.',
+    description: 'Dispara chamas abissais pela espada profana (185% FOR) que punem o inimigo e restauram sua Vida.',
   },
 ];
 
 export const ITEMS_CATALOG = {
   health_potion: {
     id: 'health_potion',
-    name: 'Poção de Sangue Vital',
-    description: 'Restaura 55 pontos de Vida imediatamente.',
+    name: 'Poção de Cura',
+    rarity: 'comum',
+    description: 'Líquido vermelho cintilante que restaura 55 HP imediatamente.',
     type: 'heal_hp',
     value: 55,
     price: 25,
   },
+  greater_healing_potion: {
+    id: 'greater_healing_potion',
+    name: 'Poção de Cura Maior',
+    rarity: 'incomum',
+    description: 'Destilado alquímico concentrado que restaura 105 HP imediatamente.',
+    type: 'heal_hp',
+    value: 105,
+    price: 55,
+  },
+  superior_healing_potion: {
+    id: 'superior_healing_potion',
+    name: 'Poção de Cura Superior',
+    rarity: 'raro',
+    description: 'Elixir carmesim raro que restaura 175 HP imediatamente.',
+    type: 'heal_hp',
+    value: 175,
+    price: 100,
+  },
   mana_elixir: {
     id: 'mana_elixir',
     name: 'Elixir de Éter Azul',
+    rarity: 'comum',
     description: 'Restaura 45 pontos de Mana imediatamente.',
     type: 'heal_mp',
     value: 45,
     price: 25,
   },
+  potion_heroism: {
+    id: 'potion_heroism',
+    name: 'Poção de Heroísmo',
+    rarity: 'raro',
+    description: 'Em combate: concede +25 Escudo temporário e +6 ATK por 3 turnos.',
+    type: 'battle_buff',
+    buffEffect: { shield: 25, atkBonus: 6, duration: 3 },
+    price: 65,
+  },
+  potion_giant_strength: {
+    id: 'potion_giant_strength',
+    name: 'Poção de Força do Gigante',
+    rarity: 'raro',
+    description: 'Em combate: concede o vigor de um Gigante das Colinas (+12 ATK por 3 turnos).',
+    type: 'battle_buff',
+    buffEffect: { shield: 0, atkBonus: 12, duration: 3 },
+    price: 70,
+  },
   smoke_bomb: {
     id: 'smoke_bomb',
-    name: 'Bomba de Cinzas',
-    description: 'Garante fuga imediata de batalhas comuns sem sofrer contra-ataque.',
+    name: 'Garrafa de Fumaça Eterna',
+    rarity: 'incomum',
+    description: 'Cria névoa densa e garante fuga imediata de batalhas comuns.',
     type: 'escape',
     value: 100,
     price: 30,

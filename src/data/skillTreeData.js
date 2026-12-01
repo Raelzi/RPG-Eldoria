@@ -104,8 +104,8 @@ export const CLASS_SKILL_TREES = {
     branches: [
       {
         id: 'warrior_2h',
-        name: 'Ramo Colosso',
-        subtitle: 'Espada de Duas Mãos',
+        name: 'Ramo Berserker',
+        subtitle: 'Armas Pesadas de Duas Mãos',
         weaponId: 'two_handed_sword',
         color: 'red',
         nodes: [
@@ -150,7 +150,7 @@ export const CLASS_SKILL_TREES = {
       },
       {
         id: 'warrior_shield',
-        name: 'Ramo Bastião',
+        name: 'Ramo Guerreiro',
         subtitle: 'Espada e Escudo',
         weaponId: 'sword_and_shield',
         color: 'amber',
@@ -202,8 +202,8 @@ export const CLASS_SKILL_TREES = {
     branches: [
       {
         id: 'mage_pyro',
-        name: 'Ramo Evocador',
-        subtitle: 'Cajado Arcano',
+        name: 'Ramo Arcanista',
+        subtitle: 'Cajados Arcanos',
         weaponId: 'runic_staff',
         color: 'purple',
         nodes: [
@@ -301,8 +301,8 @@ export const CLASS_SKILL_TREES = {
     branches: [
       {
         id: 'rogue_assassin',
-        name: 'Ramo Assassino',
-        subtitle: 'Adagas de aço',
+        name: 'Ramo Ladino',
+        subtitle: 'Adagas Furtivas',
         weaponId: 'twin_daggers',
         color: 'emerald',
         nodes: [
@@ -347,8 +347,8 @@ export const CLASS_SKILL_TREES = {
       },
       {
         id: 'rogue_ranger',
-        name: 'Ramo Patrulheiro',
-        subtitle: 'Arco de Madeira',
+        name: 'Ramo Arqueiro',
+        subtitle: 'Arcos de Precisão',
         weaponId: 'longbow',
         color: 'amber',
         nodes: [
@@ -399,8 +399,8 @@ export const CLASS_SKILL_TREES = {
     branches: [
       {
         id: 'paladin_crusader',
-        name: 'Ramo Inquisidor',
-        subtitle: 'Martelo Meu Consagrado',
+        name: 'Ramo Paladino',
+        subtitle: 'Martelos Sagrados',
         weaponId: 'warhammer_shield',
         color: 'amber',
         nodes: [
@@ -445,8 +445,8 @@ export const CLASS_SKILL_TREES = {
       },
       {
         id: 'paladin_templar',
-        name: 'Ramo Templário',
-        subtitle: 'Espada longa e Escudo',
+        name: 'Ramo Pacto Quebrado',
+        subtitle: 'Espadas Profanas & Escudo',
         weaponId: 'longsword_shield',
         color: 'cyan',
         nodes: [
@@ -454,7 +454,7 @@ export const CLASS_SKILL_TREES = {
             id: 'divine_shield',
             type: 'skill',
             skillId: 'divine_shield',
-            name: 'Escudo Divino',
+            name: 'Égide Profana',
             maxRank: 3,
             tier: 1,
           },
@@ -462,14 +462,14 @@ export const CLASS_SKILL_TREES = {
             id: 'punishing_light',
             type: 'skill',
             skillId: 'punishing_light',
-            name: 'Luz Punitiva',
+            name: 'Chama do Pacto Quebrado',
             maxRank: 3,
             tier: 1,
           },
           {
             id: 'passive_sacred_aegis',
             type: 'passive',
-            name: 'Fé Inabalável',
+            name: 'Juramento Sombrio',
             maxRank: 2,
             tier: 2,
             reqBranchPoints: 2,
@@ -479,13 +479,13 @@ export const CLASS_SKILL_TREES = {
           {
             id: 'keystone_dawn_aegis',
             type: 'keystone',
-            name: 'Égide da Aurora',
+            name: 'Senhor do Perjuro',
             maxRank: 1,
             tier: 3,
             reqLevel: 4,
             reqNodeId: 'passive_sacred_aegis',
             description:
-              'Inicia toda batalha com +16 de Escudo Sagrado e Luz Punitiva cura +10 HP adicional.',
+              'Inicia toda batalha com +16 de Escudo Profano e Chama do Pacto Quebrado restaura +10 HP adicional.',
           },
         ],
       },
