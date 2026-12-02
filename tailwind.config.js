@@ -7,8 +7,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        serif: ['"Cinzel"', 'Georgia', 'serif'],
-        sans: ['"Inter"', 'system-ui', 'sans-serif'],
+        serif: ['"MedievalSharp"', 'Georgia', 'serif'],
+        display: ['"MedievalSharp"', 'Georgia', 'serif'],
+        body: ['"Lora"', 'Georgia', 'serif'],
+        sans: ['"Lora"', 'Georgia', 'serif'],
       },
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',

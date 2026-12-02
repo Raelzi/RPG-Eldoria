@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Sword,
+  Shield,
+  Crown,
+  Shirt,
+  Footprints,
+  Gem,
+  FlaskConical,
   CheckCircle2,
   Lock,
   ArrowLeft,
@@ -8,14 +14,17 @@ import {
   ArrowDownRight,
   Minus,
   Coins,
-  Gem,
-  FlaskConical,
   Sparkles,
   Scale,
+  BookOpen,
+  Crosshair,
+  Wand2,
 } from 'lucide-react';
 import {
   useGameStore,
   computeStatsWithWeapon,
+  computeStatsWithArmor,
+  getAttunedRelicObjects,
 } from '../store/useGameStore';
 import {
   ITEMS_CATALOG,
@@ -27,7 +36,11 @@ import {
   resolveWeaponData,
 } from '../data/characterData';
 import {
-  CLASS_GROUPS,
+  ARMOR_SLOTS,
+  isArmorCompatible,
+  resolveArmorData,
+} from '../data/armorData';
+import {
   CLASS_LABELS,
   MAX_ATTUNED_RELICS,
   RARITY_CONFIG,
@@ -38,58 +51,58 @@ const STAT_ROWS = [
   { key: 'int', label: 'Inteligência (INT)', suffix: '' },
   { key: 'dex', label: 'Destreza (DES)', suffix: '' },
   { key: 'def', label: 'Defesa (DEF)', suffix: '' },
-  { key: 'maxHp', label: 'Vida Máxima (HP)', suffix: '' },
-  { key: 'maxMp', label: 'Mana Máxima (MP)', suffix: '' },
+  { key: 'maxHp', label: 'Sangue Máx (HP)', suffix: '' },
+  { key: 'maxMp', label: 'Éter Máx (MP)', suffix: '' },
   { key: 'critChance', label: 'Chance Crítica', suffix: '%' },
 ];
 
-const SCALING_LABELS = {
-  str: 'Força (FOR)',
-  int: 'Inteligência (INT)',
-  dex: 'Destreza (DES)',
+const RARITY_SLOT_STYLE = {
+  comum: 'border-[#6e563a] bg-[#1a130d]',
+  incomum:
+    'border-emerald-500/70 bg-gradient-to-b from-emerald-950/55 to-[#131c16] shadow-[inset_0_0_12px_rgba(16,185,129,0.18)]',
+  raro: 'border-sky-500/70 bg-gradient-to-b from-sky-950/55 to-[#111922] shadow-[inset_0_0_12px_rgba(56,189,248,0.2)]',
+  epico:
+    'border-purple-500/75 bg-gradient-to-b from-purple-950/55 to-[#1a1224] shadow-[inset_0_0_14px_rgba(168,85,247,0.24)]',
+  muito_raro:
+    'border-purple-500/75 bg-gradient-to-b from-purple-950/55 to-[#1a1224] shadow-[inset_0_0_14px_rgba(168,85,247,0.24)]',
+  lendario:
+    'border-yellow-400/85 bg-gradient-to-b from-yellow-900/45 to-[#22190b] shadow-[inset_0_0_16px_rgba(250,204,21,0.28)]',
 };
+
+function renderItemIcon(entry, sizeCls = 'w-6 h-6') {
+  if (!entry) return null;
+  if (entry.kind === 'weapon') {
+    const arch = getWeaponArchetype(entry.data);
+    if (arch === 'longbow') return <Crosshair className={sizeCls} />;
+    if (arch === 'runic_staff') return <Wand2 className={sizeCls} />;
+    if (arch === 'necro_grimoire') return <BookOpen className={sizeCls} />;
+    return <Sword className={sizeCls} />;
+  }
+  if (entry.kind === 'armor') {
+    if (entry.data.slot === 'helm') return <Crown className={sizeCls} />;
+    if (entry.data.slot === 'boots') return <Footprints className={sizeCls} />;
+    return <Shirt className={sizeCls} />;
+  }
+  if (entry.kind === 'relic') return <Gem className={sizeCls} />;
+  return <FlaskConical className={sizeCls} />;
+}
 
 export default function InventoryView() {
   const player = useGameStore((s) => s.player);
   const lastOutcome = useGameStore((s) => s.lastOutcome);
+  const getEffectiveStats = useGameStore((s) => s.getEffectiveStats);
   const equipWeapon = useGameStore((s) => s.equipWeapon);
   const sellWeapon = useGameStore((s) => s.sellWeapon);
+  const equipArmor = useGameStore((s) => s.equipArmor);
+  const unequipArmor = useGameStore((s) => s.unequipArmor);
+  const sellArmor = useGameStore((s) => s.sellArmor);
   const markWeaponsSeen = useGameStore((s) => s.markWeaponsSeen);
   const toggleRelicAttunement = useGameStore((s) => s.toggleRelicAttunement);
   const useItemOutOfBattle = useGameStore((s) => s.useItemOutOfBattle);
   const closeInventoryModal = useGameStore((s) => s.closeInventoryModal);
 
-  const [subTab, setSubTab] = useState('weapons'); // 'weapons' | 'relics' | 'potions'
-  const [classFilter, setClassFilter] = useState('all'); // 'all' | 'mine' | 'warrior' | 'mage' | 'rogue' | 'paladin'
-  const [selectedWeaponId, setSelectedWeaponId] = useState(null);
-
-  const resolvedWeapons = useMemo(() => {
-    if (!player?.weaponsOwned) return [];
-    return player.weaponsOwned.map((w) => resolveWeaponData(w));
-  }, [player?.weaponsOwned]);
-
-  const equippedWeapon = useMemo(
-    () => resolveWeaponData(player?.weapon),
-    [player?.weapon]
-  );
-
-  useEffect(() => {
-    if (!resolvedWeapons.length) return;
-    const stillExists = resolvedWeapons.some((w) => w.id === selectedWeaponId);
-    if (stillExists) return;
-
-    const unseenId = player?.unseenWeapons?.[player.unseenWeapons.length - 1];
-    const unseenMatch = unseenId
-      ? resolvedWeapons.find((w) => w.id === unseenId)
-      : null;
-    const firstUnequipped = resolvedWeapons.find(
-      (w) => w.id !== equippedWeapon?.id
-    );
-
-    setSelectedWeaponId(
-      (unseenMatch || firstUnequipped || equippedWeapon || resolvedWeapons[0]).id
-    );
-  }, [resolvedWeapons, selectedWeaponId, equippedWeapon, player?.unseenWeapons]);
+  const [bagFilter, setBagFilter] = useState('all'); // 'all' | 'weapon' | 'armor' | 'relic' | 'potion'
+  const [selectedKey, setSelectedKey] = useState(null); // e.g. 'weapon:flame_tongue' | 'armor:mithral_shirt'
 
   useEffect(() => {
     return () => {
@@ -97,176 +110,210 @@ export default function InventoryView() {
     };
   }, [markWeaponsSeen]);
 
+  const equippedWeapon = useMemo(
+    () => resolveWeaponData(player?.weapon),
+    [player?.weapon]
+  );
+
+  const equippedHelm = useMemo(
+    () => resolveArmorData(player?.equippedArmor?.helm),
+    [player?.equippedArmor?.helm]
+  );
+  const equippedChest = useMemo(
+    () => resolveArmorData(player?.equippedArmor?.chest),
+    [player?.equippedArmor?.chest]
+  );
+  const equippedBoots = useMemo(
+    () => resolveArmorData(player?.equippedArmor?.boots),
+    [player?.equippedArmor?.boots]
+  );
+
+  const attunedRelics = useMemo(
+    () => getAttunedRelicObjects(player),
+    [player]
+  );
+
+  // Construir todos os itens da Grade de Mochila estilo RPG
+  const allBagEntries = useMemo(() => {
+    if (!player) return [];
+    const list = [];
+
+    (player.weaponsOwned || []).forEach((rawW) => {
+      const w = resolveWeaponData(rawW);
+      if (w) {
+        list.push({
+          key: `weapon:${w.id}`,
+          kind: 'weapon',
+          id: w.id,
+          data: w,
+          rarity: w.rarity || 'comum',
+          isEquipped: w.id === equippedWeapon?.id,
+          isCompatible: isWeaponCompatible(w, player.classInfo.id),
+          isNew: player.unseenWeapons?.includes(w.id),
+        });
+      }
+    });
+
+    (player.armorsOwned || []).forEach((rawA) => {
+      const a = resolveArmorData(rawA);
+      if (a) {
+        const isEq =
+          equippedHelm?.id === a.id ||
+          equippedChest?.id === a.id ||
+          equippedBoots?.id === a.id;
+        list.push({
+          key: `armor:${a.id}`,
+          kind: 'armor',
+          id: a.id,
+          data: a,
+          rarity: a.rarity || 'comum',
+          isEquipped: isEq,
+          isCompatible: isArmorCompatible(a, player.classInfo.id),
+          isNew: player.unseenArmors?.includes(a.id),
+        });
+      }
+    });
+
+    (player.relicsOwned || []).forEach((rel) => {
+      list.push({
+        key: `relic:${rel.id}`,
+        kind: 'relic',
+        id: rel.id,
+        data: rel,
+        rarity: rel.rarity || 'raro',
+        isEquipped: (player.attunedRelics || []).includes(rel.id),
+        isCompatible: true,
+        isNew: false,
+      });
+    });
+
+    Object.entries(ITEMS_CATALOG).forEach(([id, item]) => {
+      const qty = player.inventory?.[id] || 0;
+      if (qty > 0) {
+        list.push({
+          key: `potion:${id}`,
+          kind: 'potion',
+          id,
+          data: item,
+          qty,
+          rarity: item.rarity || 'comum',
+          isEquipped: false,
+          isCompatible: true,
+          isNew: false,
+        });
+      }
+    });
+
+    return list;
+  }, [player, equippedWeapon, equippedHelm, equippedChest, equippedBoots]);
+
+  useEffect(() => {
+    if (!allBagEntries.length) return;
+    if (selectedKey && allBagEntries.some((e) => e.key === selectedKey)) return;
+
+    const newest =
+      allBagEntries.find((e) => e.isNew) ||
+      allBagEntries.find(
+        (e) =>
+          (e.kind === 'weapon' || e.kind === 'armor') && !e.isEquipped
+      ) ||
+      allBagEntries[0];
+
+    if (newest) setSelectedKey(newest.key);
+  }, [allBagEntries, selectedKey]);
+
   if (!player || !equippedWeapon) return null;
 
+  const eff = getEffectiveStats();
   const playerClassId = player.classInfo.id;
   const playerClassLabel = CLASS_LABELS[playerClassId] || player.classInfo.name;
-  const selectedWeapon =
-    resolvedWeapons.find((w) => w.id === selectedWeaponId) || equippedWeapon;
 
-  // Ordena os grupos de classes colocando a classe atual do herói em primeiro lugar!
-  const orderedClassGroups = [
-    ...CLASS_GROUPS.filter((g) => g.classId === playerClassId),
-    ...CLASS_GROUPS.filter((g) => g.classId !== playerClassId),
-  ].filter((g) => {
-    if (classFilter === 'all') return true;
-    if (classFilter === 'mine') return g.classId === playerClassId;
-    return g.classId === classFilter;
-  });
-
-  const currentHeroStats = computeStatsWithWeapon(player, equippedWeapon);
-  const previewHeroStats = computeStatsWithWeapon(player, selectedWeapon);
-
-  const isSelectedEquipped = selectedWeapon.id === equippedWeapon.id;
-  const isSelectedCompatible = isWeaponCompatible(
-    selectedWeapon,
-    playerClassId
-  );
-  const isSelectedStarter = STARTING_WEAPONS.some(
-    (w) => w.id === selectedWeapon.id
-  );
-  const selectedAllowedClasses = getWeaponCompatibleClasses(selectedWeapon).map(
-    (cid) => CLASS_LABELS[cid] || cid
+  const filteredEntries = allBagEntries.filter((e) =>
+    bagFilter === 'all' ? true : e.kind === bagFilter
   );
 
-  const selectedArchetype = getWeaponArchetype(selectedWeapon);
-  const selectedArchetypeSkills = SKILLS.filter(
-    (s) => s.requiresWeapon === selectedArchetype
+  // Completa a grade com slots vazios para manter a aparência clássica de mochila quadriculada de RPG (mín. 18 slots, múltiplo de 6)
+  const minGridSlots = Math.max(
+    18,
+    Math.ceil(filteredEntries.length / 6) * 6
   );
+  const emptySlotsCount = Math.max(0, minGridSlots - filteredEntries.length);
 
-  const selectedRarity =
-    RARITY_CONFIG[selectedWeapon.rarity || 'comum'] || RARITY_CONFIG.comum;
-  const equippedRarity =
-    RARITY_CONFIG[equippedWeapon.rarity || 'comum'] || RARITY_CONFIG.comum;
+  const selectedEntry =
+    allBagEntries.find((e) => e.key === selectedKey) || allBagEntries[0];
 
-  const relicsOwned = player.relicsOwned || [];
-  const attunedIds = player.attunedRelics || [];
+  const handleDoubleAction = (entry) => {
+    if (!entry) return;
+    if (entry.kind === 'weapon' && entry.isCompatible && !entry.isEquipped) {
+      equipWeapon(entry.id);
+    } else if (entry.kind === 'armor') {
+      if (entry.isEquipped) {
+        unequipArmor(entry.data.slot);
+      } else if (entry.isCompatible) {
+        equipArmor(entry.id);
+      }
+    } else if (entry.kind === 'relic') {
+      toggleRelicAttunement(entry.id);
+    } else if (
+      entry.kind === 'potion' &&
+      (entry.data.type === 'heal_hp' || entry.data.type === 'heal_mp')
+    ) {
+      useItemOutOfBattle(entry.id);
+    }
+  };
 
-  const renderWeaponCard = (wpn) => {
-    const isEq = wpn.id === equippedWeapon.id;
-    const isSel = wpn.id === selectedWeapon.id;
-    const compat = isWeaponCompatible(wpn, playerClassId);
-    const isUnseen = player.unseenWeapons?.includes(wpn.id);
-    const rConf = RARITY_CONFIG[wpn.rarity || 'comum'] || RARITY_CONFIG.comum;
-
-    const bonusSummary = Object.entries(wpn.bonuses || {})
-      .filter(([, val]) => val !== 0)
-      .map(([k, val]) => {
-        const shortNames = {
-          str: 'FOR',
-          int: 'INT',
-          dex: 'DES',
-          def: 'DEF',
-          maxHp: 'HP',
-          maxMp: 'MP',
-          critChance: '% Crít',
-        };
-        return `+${val}${k === 'critChance' ? '' : ' '}${shortNames[k] || k}`;
-      })
-      .join(' • ');
+  // Renderizador de Slot do Manequim ("Paper Doll")
+  const renderPaperDollSlot = ({
+    slotTitle,
+    itemData,
+    kind,
+    placeholderIcon: PlaceholderIcon,
+    sizeCls = 'w-20 h-20 sm:w-24 sm:h-24',
+  }) => {
+    const entryKey = itemData ? `${kind}:${itemData.id}` : null;
+    const isSel = Boolean(entryKey && selectedKey === entryKey);
+    const rConf = itemData
+      ? RARITY_CONFIG[itemData.rarity || 'comum'] || RARITY_CONFIG.comum
+      : null;
+    const slotRarityStyle = itemData
+      ? RARITY_SLOT_STYLE[itemData.rarity || 'comum'] || RARITY_SLOT_STYLE.comum
+      : 'border-[#573f23] bg-[#120d08]/90 border-dashed';
 
     return (
-      <div
-        key={wpn.id}
-        onClick={() => setSelectedWeaponId(wpn.id)}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            setSelectedWeaponId(wpn.id);
-          }
+      <button
+        type="button"
+        onClick={() => {
+          if (entryKey) setSelectedKey(entryKey);
         }}
-        className={`p-3.5 sm:p-4 rounded-xl border text-left cursor-pointer transition-all flex flex-col justify-between gap-3 ${
-          isSel
-            ? 'bg-stone-800/85 border-amber-400 shadow-lg ring-1 ring-amber-400/30'
-            : 'bg-stone-950/75 hover:bg-stone-900 border-stone-800 hover:border-stone-600'
+        className={`${sizeCls} rounded-sm border-2 p-1.5 flex flex-col items-center justify-between text-center transition relative group ${slotRarityStyle} ${
+          isSel ? 'ring-2 ring-amber-400 scale-[1.03]' : 'hover:border-amber-400/70'
         }`}
+        title={itemData ? `${slotTitle}: ${itemData.name}` : `${slotTitle} (Vazio)`}
       >
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                className={`text-[10px] px-2 py-0.5 rounded border font-semibold ${rConf.badgeCls}`}
-              >
-                {rConf.label}
-              </span>
-              {wpn.subClass && (
-                <span className="text-[10px] px-2 py-0.5 rounded bg-stone-800 text-amber-200 border border-stone-700 font-semibold">
-                  {wpn.subClass}
-                </span>
-              )}
-              {isEq && (
-                <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">
-                  Equipada
-                </span>
-              )}
-              {isUnseen && (
-                <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500 text-stone-950 font-extrabold">
-                  NOVA!
-                </span>
-              )}
-            </div>
+        <span className="font-rpg text-[9px] uppercase tracking-wider text-[#b59d7d] leading-none">
+          {slotTitle}
+        </span>
 
-            <span
-              className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold flex items-center gap-1 ${
-                compat
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
-                  : 'bg-red-500/15 text-red-300 border-red-500/35'
-              }`}
-            >
-              {compat ? (
-                <>
-                  <CheckCircle2 className="w-3 h-3" />
-                  Compatível
-                </>
-              ) : (
-                <>
-                  <Lock className="w-3 h-3" />
-                  Incompatível
-                </>
-              )}
-            </span>
-          </div>
-
-          <div className={`font-bold text-base ${rConf.textCls}`}>
-            {wpn.name}
-          </div>
-
-          <div className="text-[11px] text-amber-200/90 font-medium">
-            {bonusSummary || 'Sem bônus adicionais'}
-          </div>
-
-          <p className="text-[11px] text-stone-400 line-clamp-2 leading-snug">
-            {wpn.description}
-          </p>
-        </div>
-
-        <div className="pt-2 border-t border-stone-800/80 flex items-center justify-between gap-2 text-[11px]">
-          <span className="text-stone-400 truncate">
-            Ramo:{' '}
-            <strong className="text-stone-200">
-              {wpn.subClass || CLASS_LABELS[wpn.classId] || 'Geral'}
-            </strong>
-          </span>
-
-          {!isEq && compat ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                equipWeapon(wpn.id);
-              }}
-              className="px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-200 border border-emerald-500/40 font-bold shrink-0 transition"
-            >
-              Equipar
-            </button>
+        <div
+          className={`my-auto flex items-center justify-center ${
+            rConf ? rConf.textCls : 'text-[#4f3b22]'
+          }`}
+        >
+          {itemData ? (
+            renderItemIcon({ kind, data: itemData }, 'w-7 h-7 sm:w-8 sm:h-8')
           ) : (
-            <span className="text-amber-400 font-semibold shrink-0">
-              {isSel ? 'Comparando' : 'Comparar →'}
-            </span>
+            <PlaceholderIcon className="w-7 h-7 sm:w-8 sm:h-8 opacity-35" />
           )}
         </div>
-      </div>
+
+        <span
+          className={`w-full truncate text-[10px] font-semibold leading-tight ${
+            rConf ? rConf.textCls : 'text-[#6e5538] italic'
+          }`}
+        >
+          {itemData ? itemData.name : 'Vazio'}
+        </span>
+      </button>
     );
   };
 
@@ -274,12 +321,12 @@ export default function InventoryView() {
     <div className="space-y-5 animate-fade-in">
       {lastOutcome?.text && (
         <div
-          className={`px-4 py-3 rounded-xl border text-sm flex items-center gap-2.5 ${
+          className={`px-4 py-3 rounded-sm border-l-4 border text-sm flex items-center gap-2.5 shadow-md ${
             lastOutcome.type === 'success'
-              ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
+              ? 'bg-[#17261b]/90 border-emerald-700/50 border-l-emerald-400 text-emerald-100'
               : lastOutcome.type === 'warning'
-              ? 'bg-amber-950/40 border-amber-500/30 text-amber-200'
-              : 'bg-stone-900/90 border-stone-700 text-stone-200'
+              ? 'bg-[#2b1d0e]/95 border-amber-700/50 border-l-amber-400 text-amber-100'
+              : 'bg-[#1e160f]/95 border-[#6b4c28] border-l-amber-500 text-[#e8dac4]'
           }`}
         >
           <Sparkles className="w-4 h-4 shrink-0 text-amber-400" />
@@ -287,566 +334,605 @@ export default function InventoryView() {
         </div>
       )}
 
-      <div className="bg-stone-900/95 border border-stone-800 rounded-2xl p-4 sm:p-6 md:p-7 shadow-2xl space-y-6">
+      <div className="medieval-parchment p-4 sm:p-6 space-y-6">
         {/* Cabeçalho */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[#78562b]/45">
           <div>
-            <span className="text-[10px] sm:text-xs uppercase tracking-widest text-amber-400 font-bold">
-              Inventário & Arsenal por Classe
+            <span className="font-rpg text-[10px] sm:text-xs uppercase tracking-widest text-amber-400 font-bold">
+              ✦ Equipamento &amp; Mochila de Aventureiro
             </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-stone-100 mt-0.5">
-              Equipamentos de {player.name}
+            <h2 className="text-xl sm:text-2xl font-bold text-[#f6ead7]">
+              Inventário de {player.name}
             </h2>
-            <p className="text-xs sm:text-sm text-stone-400 mt-0.5">
-              Sua Classe:{' '}
-              <strong className="text-amber-300">{playerClassLabel}</strong> •
-              Armas separadas por especialização.
-            </p>
           </div>
 
           <button
             type="button"
             onClick={closeInventoryModal}
-            className="self-start sm:self-center px-3.5 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition shrink-0"
+            className="self-start sm:self-center px-3.5 py-2 medieval-btn text-xs font-bold flex items-center gap-1.5 shrink-0"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Voltar à História</span>
+            <ArrowLeft className="w-4 h-4 text-amber-400" />
+            <span>Voltar à Crônica</span>
           </button>
         </div>
 
-        {/* Sub-abas do Inventário */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setSubTab('weapons')}
-            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border flex items-center gap-2 transition ${
-              subTab === 'weapons'
-                ? 'bg-amber-500/20 border-amber-400 text-amber-200'
-                : 'bg-stone-950 border-stone-800 text-stone-400 hover:text-stone-200'
-            }`}
-          >
-            <Sword className="w-4 h-4" />
-            <span>Armas ({resolvedWeapons.length})</span>
-          </button>
+        {/* ================= 1. MANEQUIM DE EQUIPAMENTOS ("PAPER DOLL") ================= */}
+        <div className="medieval-panel p-4 sm:p-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            {/* Arena Central com Silhueta Medieval e os 7 Slots de Equipamento */}
+            <div className="lg:col-span-8 relative rounded-sm bg-[#110c08]/95 border border-[#6b4d29]/60 p-4 sm:p-6 overflow-hidden">
+              {/* Silhueta SVG Sutil do Aventureiro ao Fundo */}
+              <svg
+                viewBox="0 0 200 260"
+                className="pointer-events-none absolute inset-0 m-auto h-56 sm:h-64 text-[#3b2a17]/40"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <circle cx="100" cy="40" r="22" />
+                <path d="M64 78 C64 66, 136 66, 136 78 L148 152 L132 156 L124 102 L122 168 L132 246 L108 246 L100 182 L92 246 L68 246 L78 168 L76 102 L68 156 L52 152 Z" />
+              </svg>
 
-          <button
-            type="button"
-            onClick={() => setSubTab('relics')}
-            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border flex items-center gap-2 transition ${
-              subTab === 'relics'
-                ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                : 'bg-stone-950 border-stone-800 text-stone-400 hover:text-stone-200'
-            }`}
-          >
-            <Gem className="w-4 h-4" />
-            <span>
-              Relíquias ({attunedIds.length}/{MAX_ATTUNED_RELICS})
-            </span>
-          </button>
+              <div className="relative z-10 flex flex-col items-center gap-3 sm:gap-4">
+                {/* Linha Superior: Elmo + Relíquia I */}
+                <div className="grid grid-cols-3 gap-3 sm:gap-6 items-end">
+                  <div className="w-20 sm:w-24" />
+                  {renderPaperDollSlot({
+                    slotTitle: 'Elmo',
+                    itemData: equippedHelm,
+                    kind: 'armor',
+                    placeholderIcon: Crown,
+                  })}
+                  {renderPaperDollSlot({
+                    slotTitle: 'Relíquia I',
+                    itemData: attunedRelics[0] || null,
+                    kind: 'relic',
+                    placeholderIcon: Gem,
+                    sizeCls: 'w-16 h-16 sm:w-20 sm:h-20 self-center',
+                  })}
+                </div>
 
-          <button
-            type="button"
-            onClick={() => setSubTab('potions')}
-            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border flex items-center gap-2 transition ${
-              subTab === 'potions'
-                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                : 'bg-stone-950 border-stone-800 text-stone-400 hover:text-stone-200'
-            }`}
-          >
-            <FlaskConical className="w-4 h-4" />
-            <span>Poções & Consumíveis</span>
-          </button>
-        </div>
+                {/* Linha Central: Arma Principal + Peitoral + Escudo/Relíquia II */}
+                <div className="grid grid-cols-3 gap-3 sm:gap-6 items-center">
+                  {renderPaperDollSlot({
+                    slotTitle: 'Arma',
+                    itemData: equippedWeapon,
+                    kind: 'weapon',
+                    placeholderIcon: Sword,
+                    sizeCls: 'w-20 h-24 sm:w-24 sm:h-28',
+                  })}
 
-        {/* ================= ABA 1: ARMAS & COMPARADOR ================= */}
-        {subTab === 'weapons' && (
-          <div className="space-y-6">
-            {/* 1. SELEÇÃO DE ARMAS SEPARADAS POR CLASSE & ESPECIALIZAÇÃO */}
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs uppercase tracking-widest text-stone-400 font-bold">
-                  Selecione uma Arma por Classe & Especialização
-                </h3>
+                  {renderPaperDollSlot({
+                    slotTitle: 'Armadura',
+                    itemData: equippedChest,
+                    kind: 'armor',
+                    placeholderIcon: Shirt,
+                    sizeCls: 'w-20 h-24 sm:w-24 sm:h-28',
+                  })}
 
-                <div className="flex flex-wrap gap-1.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setClassFilter('all')}
-                    className={`px-2.5 py-1 rounded-lg border font-medium transition ${
-                      classFilter === 'all'
-                        ? 'bg-stone-800 border-amber-500/50 text-amber-300'
-                        : 'bg-stone-950 border-stone-800 text-stone-400 hover:text-stone-200'
-                    }`}
-                  >
-                    Todas ({resolvedWeapons.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setClassFilter('mine')}
-                    className={`px-2.5 py-1 rounded-lg border font-medium transition ${
-                      classFilter === 'mine'
-                        ? 'bg-emerald-950/50 border-emerald-500/50 text-emerald-300'
-                        : 'bg-stone-950 border-stone-800 text-stone-400 hover:text-stone-200'
-                    }`}
-                  >
-                    ✓ Sua Classe (
-                    {
-                      resolvedWeapons.filter((w) => w.classId === playerClassId)
-                        .length
-                    }
-                    )
-                  </button>
-                  {CLASS_GROUPS.map((grp) => {
-                    const count = resolvedWeapons.filter(
-                      (w) => w.classId === grp.classId
-                    ).length;
-                    return (
-                      <button
-                        key={grp.classId}
-                        type="button"
-                        onClick={() => setClassFilter(grp.classId)}
-                        className={`px-2.5 py-1 rounded-lg border font-medium transition ${
-                          classFilter === grp.classId
-                            ? 'bg-stone-800 border-amber-400 text-amber-200'
-                            : 'bg-stone-950 border-stone-800 text-stone-400 hover:text-stone-200'
-                        }`}
-                      >
-                        {grp.label} ({count})
-                      </button>
-                    );
+                  {renderPaperDollSlot({
+                    slotTitle: 'Relíquia II',
+                    itemData: attunedRelics[1] || null,
+                    kind: 'relic',
+                    placeholderIcon: Gem,
+                    sizeCls: 'w-20 h-24 sm:w-24 sm:h-28',
+                  })}
+                </div>
+
+                {/* Linha Inferior: Status DEF + Botas + Relíquia III */}
+                <div className="grid grid-cols-3 gap-3 sm:gap-6 items-start">
+                  <div className="w-20 h-16 sm:w-24 sm:h-20 rounded-sm bg-[#18110b]/90 border border-[#543c20] p-1.5 flex flex-col items-center justify-center text-center">
+                    <Shield className="w-4 h-4 text-amber-400 mb-0.5" />
+                    <span className="font-rpg text-[9px] text-[#b59d7d] uppercase">
+                      Defesa
+                    </span>
+                    <strong className="text-sm text-[#f6ead7]">{eff.def}</strong>
+                  </div>
+
+                  {renderPaperDollSlot({
+                    slotTitle: 'Botas',
+                    itemData: equippedBoots,
+                    kind: 'armor',
+                    placeholderIcon: Footprints,
+                  })}
+
+                  {renderPaperDollSlot({
+                    slotTitle: 'Relíquia III',
+                    itemData: attunedRelics[2] || null,
+                    kind: 'relic',
+                    placeholderIcon: Gem,
+                    sizeCls: 'w-16 h-16 sm:w-20 sm:h-20 self-center',
                   })}
                 </div>
               </div>
-
-              <div className="space-y-5">
-                {orderedClassGroups.map((grp) => {
-                  const groupWeapons = resolvedWeapons.filter(
-                    (w) => w.classId === grp.classId
-                  );
-                  if (groupWeapons.length === 0 && classFilter === 'all') {
-                    return null;
-                  }
-
-                  const isOwnClass = grp.classId === playerClassId;
-
-                  return (
-                    <div
-                      key={grp.classId}
-                      className={`rounded-2xl p-4 sm:p-5 border space-y-4 ${
-                        isOwnClass
-                          ? 'bg-emerald-950/10 border-emerald-500/30'
-                          : 'bg-stone-950/50 border-stone-800'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-800/80">
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-bold text-base sm:text-lg text-stone-100">
-                            {grp.label}
-                          </h4>
-                          {isOwnClass ? (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
-                              Sua Classe
-                            </span>
-                          ) : (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30 font-semibold">
-                              Outra Classe
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-xs text-stone-400">
-                          {groupWeapons.length} arma
-                          {groupWeapons.length === 1 ? '' : 's'} no inventário
-                        </span>
-                      </div>
-
-                      {groupWeapons.length === 0 ? (
-                        <p className="text-xs text-stone-500 py-2">
-                          Você não possui armas de {grp.label} no inventário no
-                          momento.
-                        </p>
-                      ) : (
-                        <div className="space-y-4">
-                          {grp.subClasses.map((subName) => {
-                            const subWeapons = groupWeapons.filter(
-                              (w) => w.subClass === subName
-                            );
-                            if (subWeapons.length === 0) return null;
-
-                            return (
-                              <div key={subName} className="space-y-2">
-                                <div className="text-xs uppercase tracking-wider font-bold text-amber-300 flex items-center gap-1.5">
-                                  <Sword className="w-3.5 h-3.5 text-amber-400" />
-                                  <span>Especialização: {subName}</span>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                  {subWeapons.map((wpn) =>
-                                    renderWeaponCard(wpn)
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
             </div>
 
-            {/* 2. PAINEL DE COMPARAÇÃO DIRETA */}
-            <div className="bg-stone-950/85 border border-stone-800 rounded-2xl p-4 sm:p-5 space-y-5">
-              <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-amber-300 font-bold">
-                <Scale className="w-4 h-4 text-amber-400" />
-                <span>Comparador de Armas (Equipada vs. Selecionada)</span>
+            {/* Resumo Rápido de Poder Total ao lado do Manequim */}
+            <div className="lg:col-span-4 space-y-2.5 text-xs sm:text-sm">
+              <div className="font-rpg text-xs uppercase tracking-widest text-amber-300 font-bold pb-1 border-b border-[#6b4d29]/45">
+                Atributos Totais Equipados
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Arma Equipada */}
-                <div className="p-3.5 rounded-xl bg-stone-900/90 border border-amber-500/35 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">
-                      Equipada • {equippedWeapon.subClass || 'Padrão'}
-                    </span>
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded border font-semibold ${equippedRarity.badgeCls}`}
-                    >
-                      {equippedRarity.label}
-                    </span>
-                  </div>
-                  <div className={`text-base sm:text-lg font-bold ${equippedRarity.textCls}`}>
-                    {equippedWeapon.name}
-                  </div>
-                  <div className="text-[11px] text-stone-400">
-                    {equippedWeapon.type} • Escala com{' '}
-                    <strong className="text-stone-200">
-                      {SCALING_LABELS[equippedWeapon.scalingStat] || 'FOR'}
-                    </strong>
-                  </div>
-                  <p className="text-xs text-stone-300 leading-relaxed">
-                    {equippedWeapon.description}
-                  </p>
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+                <div className="medieval-subpanel px-3 py-1.5 flex justify-between">
+                  <span className="text-[#baa282]">Sangue Máx</span>
+                  <strong className="text-red-300">{eff.maxHp} HP</strong>
                 </div>
+                <div className="medieval-subpanel px-3 py-1.5 flex justify-between">
+                  <span className="text-[#baa282]">Éter Máx</span>
+                  <strong className="text-sky-300">{eff.maxMp} MP</strong>
+                </div>
+                <div className="medieval-subpanel px-3 py-1.5 flex justify-between">
+                  <span className="text-[#baa282]">Força (FOR)</span>
+                  <strong className="text-[#f6ead7]">{eff.str}</strong>
+                </div>
+                <div className="medieval-subpanel px-3 py-1.5 flex justify-between">
+                  <span className="text-[#baa282]">Inteligência (INT)</span>
+                  <strong className="text-[#f6ead7]">{eff.int}</strong>
+                </div>
+                <div className="medieval-subpanel px-3 py-1.5 flex justify-between">
+                  <span className="text-[#baa282]">Destreza (DES)</span>
+                  <strong className="text-[#f6ead7]">{eff.dex}</strong>
+                </div>
+                <div className="medieval-subpanel px-3 py-1.5 flex justify-between">
+                  <span className="text-[#baa282]">Crítico Total</span>
+                  <strong className="text-amber-300">{eff.critChance}%</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
-                {/* Arma Selecionada */}
-                <div
-                  className={`p-3.5 rounded-xl border space-y-2 ${
-                    isSelectedEquipped
-                      ? 'bg-stone-900/60 border-stone-700'
-                      : isSelectedCompatible
-                      ? 'bg-emerald-950/15 border-emerald-500/40'
-                      : 'bg-red-950/15 border-red-500/40'
+        {/* ================= 2. GRADE DA MOCHILA (ESTILO RPG CLÁSSICO) ================= */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-rpg text-xs uppercase tracking-widest text-[#cbb596] font-bold">
+              Grade da Mochila (Clique para comparar • Duplo clique para equipar)
+            </h3>
+
+            <div className="flex flex-wrap gap-1.5 text-xs">
+              {[
+                { id: 'all', label: `Tudo (${allBagEntries.length})` },
+                {
+                  id: 'weapon',
+                  label: `Armas (${
+                    allBagEntries.filter((e) => e.kind === 'weapon').length
+                  })`,
+                },
+                {
+                  id: 'armor',
+                  label: `Armaduras (${
+                    allBagEntries.filter((e) => e.kind === 'armor').length
+                  })`,
+                },
+                {
+                  id: 'relic',
+                  label: `Relíquias (${
+                    allBagEntries.filter((e) => e.kind === 'relic').length
+                  })`,
+                },
+                {
+                  id: 'potion',
+                  label: `Poções (${
+                    allBagEntries.filter((e) => e.kind === 'potion').length
+                  })`,
+                },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setBagFilter(tab.id)}
+                  className={`font-rpg px-2.5 py-1 rounded-sm border text-[11px] font-bold transition ${
+                    bagFilter === tab.id
+                      ? 'bg-[#362514] border-amber-400 text-amber-200'
+                      : 'bg-[#140e09] border-[#523b20] text-[#b59d7d] hover:text-amber-200'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-stone-800 text-stone-300 font-bold">
-                      {isSelectedEquipped
-                        ? `Equipada • ${selectedWeapon.subClass || ''}`
-                        : `Selecionada • ${selectedWeapon.subClass || ''}`}
-                    </span>
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded border font-semibold ${selectedRarity.badgeCls}`}
-                    >
-                      {selectedRarity.label}
-                    </span>
-                  </div>
-                  <div className={`text-base sm:text-lg font-bold ${selectedRarity.textCls}`}>
-                    {selectedWeapon.name}
-                  </div>
-                  <div className="text-[11px] text-stone-400">
-                    {selectedWeapon.type} • Escala com{' '}
-                    <strong className="text-stone-200">
-                      {SCALING_LABELS[selectedWeapon.scalingStat] || 'FOR'}
-                    </strong>
-                  </div>
-                  <p className="text-xs text-stone-300 leading-relaxed">
-                    {selectedWeapon.description}
-                  </p>
-                </div>
-              </div>
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-              {/* Banner de Compatibilidade e Subclasse */}
-              <div
-                className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                  isSelectedCompatible
-                    ? 'bg-emerald-950/30 border-emerald-500/35'
-                    : 'bg-red-950/30 border-red-500/40'
-                }`}
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold">
-                    {isSelectedCompatible ? (
-                      <>
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span className="text-emerald-300">
-                          Compatível com {playerClassLabel} (Ramo{' '}
-                          {selectedWeapon.subClass})
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="w-4 h-4 text-red-400 shrink-0" />
-                        <span className="text-red-300">
-                          Incompatível com {playerClassLabel}
-                        </span>
-                      </>
-                    )}
-                  </div>
+          {/* Grade Quadriculada Estilo Diablo / RPG */}
+          <div className="p-2.5 sm:p-3 rounded-sm bg-[#0f0a06] border-2 border-[#6b4d29]/75 shadow-inner">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              {filteredEntries.map((entry) => {
+                const isSel = selectedEntry?.key === entry.key;
+                const rConf =
+                  RARITY_CONFIG[entry.rarity] || RARITY_CONFIG.comum;
+                const slotStyle =
+                  RARITY_SLOT_STYLE[entry.rarity] || RARITY_SLOT_STYLE.comum;
 
-                  <div className="text-[11px] sm:text-xs text-stone-300">
-                    <span className="text-stone-400">Exclusiva de: </span>
-                    <strong className="text-stone-100">
-                      {selectedAllowedClasses.join(' • ')}
-                      {selectedWeapon.subClass
-                        ? ` (${selectedWeapon.subClass})`
-                        : ''}
-                    </strong>
-                  </div>
-
-                  {selectedArchetypeSkills.length > 0 && (
-                    <div className="text-[11px] text-stone-400">
-                      Habilidades do Ramo {selectedWeapon.subClass}:{' '}
-                      <strong className="text-purple-300">
-                        {selectedArchetypeSkills.map((s) => s.name).join(' e ')}
-                      </strong>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {!isSelectedStarter && !isSelectedEquipped && (
-                    <button
-                      type="button"
-                      onClick={() => sellWeapon(selectedWeapon.id)}
-                      className="px-3 py-2 rounded-xl bg-amber-950/40 hover:bg-amber-900/50 border border-amber-600/40 text-amber-200 text-xs font-bold flex items-center gap-1.5 transition"
-                      title="Vender esta arma por moedas de ouro"
-                    >
-                      <Coins className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Vender (+{selectedWeapon.sellPrice || 55} Ouro)</span>
-                    </button>
-                  )}
-
+                return (
                   <button
+                    key={entry.key}
                     type="button"
-                    disabled={isSelectedEquipped || !isSelectedCompatible}
-                    onClick={() => equipWeapon(selectedWeapon.id)}
-                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition ${
-                      isSelectedEquipped
-                        ? 'bg-stone-800 border-stone-700 text-stone-400 cursor-default'
-                        : !isSelectedCompatible
-                        ? 'bg-red-950/40 border-red-800/50 text-red-300/70 cursor-not-allowed'
-                        : 'bg-emerald-600 hover:bg-emerald-500 border-emerald-400 text-stone-950 shadow-lg shadow-emerald-950/50 active:scale-95'
-                    }`}
+                    onClick={() => setSelectedKey(entry.key)}
+                    onDoubleClick={() => handleDoubleAction(entry)}
+                    className={`aspect-square rounded-sm border-2 p-1.5 flex flex-col items-center justify-between relative transition ${slotStyle} ${
+                      isSel
+                        ? 'ring-2 ring-amber-300 scale-[1.03] z-10'
+                        : 'hover:brightness-125'
+                    } ${!entry.isCompatible ? 'opacity-70' : ''}`}
+                    title={entry.data.name}
                   >
-                    {isSelectedEquipped
-                      ? '✓ Equipada'
-                      : !isSelectedCompatible
-                      ? '🔒 Outra Classe'
-                      : 'Equipar Arma'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Tabela de Comparação de Bônus e Status Totais */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                {STAT_ROWS.map(({ key, label, suffix }) => {
-                  const curBonus = equippedWeapon.bonuses?.[key] || 0;
-                  const selBonus = selectedWeapon.bonuses?.[key] || 0;
-                  const diff = selBonus - curBonus;
-
-                  const curTotal = currentHeroStats?.[key] || 0;
-                  const nextTotal = previewHeroStats?.[key] || 0;
-
-                  return (
-                    <div
-                      key={key}
-                      className="bg-stone-900/80 border border-stone-800/90 rounded-xl p-2.5 flex flex-col justify-between gap-1"
-                    >
-                      <div className="text-[11px] text-stone-400 font-medium">
-                        {label}
-                      </div>
-
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-xs text-stone-300">
-                          Arma:{' '}
-                          <strong className="text-stone-100">
-                            {selBonus >= 0 ? `+${selBonus}` : selBonus}
-                            {suffix}
-                          </strong>
+                    {/* Badges Superiores nos cantos do slot */}
+                    <div className="w-full flex items-center justify-between text-[9px] font-rpg font-bold leading-none">
+                      {entry.isEquipped ? (
+                        <span className="px-1 py-0.5 rounded-sm bg-amber-500 text-[#191006]">
+                          E
                         </span>
+                      ) : entry.isNew ? (
+                        <span className="px-1 py-0.5 rounded-sm bg-amber-300 text-[#191006]">
+                          !
+                        </span>
+                      ) : (
+                        <span />
+                      )}
 
+                      {!entry.isCompatible ? (
+                        <Lock className="w-3 h-3 text-red-400" />
+                      ) : entry.qty ? (
+                        <span className="text-amber-300">x{entry.qty}</span>
+                      ) : null}
+                    </div>
+
+                    {/* Ícone Central */}
+                    <div className={`${rConf.textCls} my-auto`}>
+                      {renderItemIcon(entry, 'w-7 h-7')}
+                    </div>
+
+                    {/* Nome Curto na Base do Slot */}
+                    <span
+                      className={`w-full truncate text-[10px] font-semibold leading-tight text-center ${rConf.textCls}`}
+                    >
+                      {entry.data.name}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {/* Slots Vazios Esculpidos para completar a malha visual */}
+              {Array.from({ length: emptySlotsCount }).map((_, idx) => (
+                <div
+                  key={`empty_${idx}`}
+                  className="aspect-square rounded-sm border border-[#362615] bg-[#140e09]/75 shadow-[inset_0_2px_6px_rgba(0,0,0,0.75)]"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* ================= 3. PAINEL DE INSPEÇÃO & COMPARAÇÃO DO ITEM SELECIONADO ================= */}
+        {selectedEntry &&
+          (() => {
+            const { kind, data, isEquipped, isCompatible } = selectedEntry;
+            const selRarity =
+              RARITY_CONFIG[selectedEntry.rarity] || RARITY_CONFIG.comum;
+
+            // Determinar o item equipado correspondente para comparação direta (Arma vs Arma, ou Armadura do mesmo Slot vs Slot!)
+            const comparedEquipped =
+              kind === 'weapon'
+                ? equippedWeapon
+                : kind === 'armor'
+                ? data.slot === 'helm'
+                  ? equippedHelm
+                  : data.slot === 'boots'
+                  ? equippedBoots
+                  : equippedChest
+                : null;
+
+            const showStatComparison = kind === 'weapon' || kind === 'armor';
+            const previewStats =
+              kind === 'weapon'
+                ? computeStatsWithWeapon(player, data)
+                : kind === 'armor'
+                ? computeStatsWithArmor(player, data)
+                : eff;
+
+            const isStarterWeapon =
+              kind === 'weapon' &&
+              STARTING_WEAPONS.some((w) => w.id === data.id);
+
+            const allowedClassNames =
+              kind === 'weapon'
+                ? getWeaponCompatibleClasses(data).map(
+                    (c) => CLASS_LABELS[c] || c
+                  )
+                : kind === 'armor'
+                ? (data.compatibleClasses || []).map(
+                    (c) => CLASS_LABELS[c] || c
+                  )
+                : [];
+
+            const weaponSkills =
+              kind === 'weapon'
+                ? SKILLS.filter(
+                    (s) => s.requiresWeapon === getWeaponArchetype(data)
+                  )
+                : [];
+
+            return (
+              <div className="medieval-panel p-4 sm:p-5 space-y-4">
+                <div className="flex items-center gap-2 font-rpg text-xs uppercase tracking-widest text-amber-300 font-bold">
+                  <Scale className="w-4 h-4 text-amber-400" />
+                  <span>
+                    Inspeção &amp; Comparação:{' '}
+                    {kind === 'weapon'
+                      ? `Arma (${data.subClass || 'Geral'})`
+                      : kind === 'armor'
+                      ? ARMOR_SLOTS[data.slot]?.label
+                      : kind === 'relic'
+                      ? 'Relíquia Sintonizável'
+                      : 'Consumível Alquímico'}
+                  </span>
+                </div>
+
+                {/* Cabeçalho do Item Selecionado + Ações */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-3.5 medieval-subpanel">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`font-rpg text-[10px] px-2 py-0.5 rounded-sm border font-bold ${selRarity.badgeCls}`}
+                      >
+                        {selRarity.label}
+                      </span>
+                      {kind === 'weapon' && data.subClass && (
+                        <span className="font-rpg text-[10px] px-2 py-0.5 rounded-sm bg-[#2b1d10] border border-[#6e4f2a] text-amber-200 font-bold">
+                          {data.subClass}
+                        </span>
+                      )}
+                      {kind === 'armor' && (
+                        <span className="font-rpg text-[10px] px-2 py-0.5 rounded-sm bg-[#2b1d10] border border-[#6e4f2a] text-amber-200 font-bold">
+                          {ARMOR_SLOTS[data.slot]?.shortLabel} •{' '}
+                          {data.weightLabel}
+                        </span>
+                      )}
+                      {showStatComparison && (
                         <span
-                          className={`text-xs font-extrabold flex items-center gap-0.5 ${
-                            diff > 0
-                              ? 'text-emerald-400'
-                              : diff < 0
-                              ? 'text-red-400'
-                              : 'text-stone-500'
+                          className={`font-rpg text-[10px] px-2 py-0.5 rounded-sm border font-bold flex items-center gap-1 ${
+                            isCompatible
+                              ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/45'
+                              : 'bg-red-950/70 text-red-300 border-red-600/45'
                           }`}
                         >
-                          {diff > 0 ? (
+                          {isCompatible ? (
                             <>
-                              <ArrowUpRight className="w-3.5 h-3.5" />+{diff}
-                              {suffix}
-                            </>
-                          ) : diff < 0 ? (
-                            <>
-                              <ArrowDownRight className="w-3.5 h-3.5" />
-                              {diff}
-                              {suffix}
+                              <CheckCircle2 className="w-3 h-3" />
+                              Compatível com {playerClassLabel}
                             </>
                           ) : (
                             <>
-                              <Minus className="w-3 h-3" />0{suffix}
+                              <Lock className="w-3 h-3" />
+                              Incompatível com {playerClassLabel}
                             </>
                           )}
                         </span>
-                      </div>
+                      )}
+                    </div>
 
-                      <div className="text-[10px] text-stone-500 pt-1 border-t border-stone-800/70">
-                        Total Herói: {curTotal}
-                        {suffix} →{' '}
-                        <strong
-                          className={
-                            diff > 0
-                              ? 'text-emerald-300'
-                              : diff < 0
-                              ? 'text-red-300'
-                              : 'text-stone-300'
-                          }
-                        >
-                          {nextTotal}
-                          {suffix}
+                    <h4 className={`font-rpg text-lg font-bold ${selRarity.textCls}`}>
+                      {data.name}
+                    </h4>
+
+                    <p className="text-xs sm:text-sm text-[#dfd0b8] leading-relaxed">
+                      {data.description}
+                    </p>
+
+                    {allowedClassNames.length > 0 && (
+                      <div className="text-xs text-[#baa282]">
+                        Classes permitidas:{' '}
+                        <strong className="text-[#f5e8d3]">
+                          {allowedClassNames.join(' • ')}
                         </strong>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
+                    )}
 
-        {/* ================= ABA 2: RELÍQUIAS SINTONIZÁVEIS ================= */}
-        {subTab === 'relics' && (
-          <div className="space-y-3">
-            <p className="text-xs sm:text-sm text-stone-400">
-              Pelas regras do{' '}
-              <strong className="text-stone-200">
-                Guia do Mestre (Cap. 7)
-              </strong>
-              , um herói pode manter até{' '}
-              <strong className="text-sky-300">
-                {MAX_ATTUNED_RELICS} Relíquias Sintonizadas
-              </strong>{' '}
-              simultaneamente.
-            </p>
-
-            {relicsOwned.length === 0 ? (
-              <div className="p-6 rounded-xl bg-stone-950/60 border border-stone-800 text-center text-xs sm:text-sm text-stone-400">
-                Você ainda não possui Relíquias Maravilhosas. Explore masmorras,
-                derrote chefes ou visite mercadores arcanos!
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {relicsOwned.map((rel) => {
-                  const isAttuned = attunedIds.includes(rel.id);
-                  const rConf =
-                    RARITY_CONFIG[rel.rarity || 'raro'] || RARITY_CONFIG.raro;
-                  return (
-                    <div
-                      key={rel.id}
-                      className={`p-4 rounded-xl border flex flex-col justify-between gap-3 ${
-                        isAttuned
-                          ? 'bg-sky-950/25 border-sky-500/45'
-                          : 'bg-stone-950/70 border-stone-800'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className={`font-bold text-sm ${rConf.textCls}`}>
-                            {rel.name}
-                          </span>
-                          <span
-                            className={`text-[10px] px-2 py-0.5 rounded border font-semibold ${rConf.badgeCls}`}
-                          >
-                            {rConf.label}
-                          </span>
-                        </div>
-                        <p className="text-xs text-stone-300 leading-relaxed">
-                          {rel.description}
-                        </p>
+                    {weaponSkills.length > 0 && (
+                      <div className="text-xs text-[#baa282]">
+                        Habilidades do Ramo:{' '}
+                        <strong className="text-amber-300">
+                          {weaponSkills.map((s) => s.name).join(' e ')}
+                        </strong>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleRelicAttunement(rel.id)}
-                        className={`w-full py-2 rounded-lg border text-xs font-bold transition ${
-                          isAttuned
-                            ? 'bg-sky-500/20 hover:bg-sky-500/30 border-sky-400/50 text-sky-200'
-                            : 'bg-stone-800 hover:bg-stone-700 border-stone-700 text-stone-200'
-                        }`}
-                      >
-                        {isAttuned
-                          ? '✓ Sintonizada (Clique para Dessintonizar)'
-                          : 'Sintonizar Relíquia'}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ================= ABA 3: POÇÕES & CONSUMÍVEIS ================= */}
-        {subTab === 'potions' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {Object.entries(ITEMS_CATALOG)
-              .filter(
-                ([id]) =>
-                  (player.inventory[id] || 0) > 0 ||
-                  ['health_potion', 'mana_elixir', 'smoke_bomb'].includes(id)
-              )
-              .map(([id, item]) => {
-                const qty = player.inventory[id] || 0;
-                const canUseNow =
-                  qty > 0 &&
-                  (item.type === 'heal_hp' || item.type === 'heal_mp');
-                const rConf =
-                  RARITY_CONFIG[item.rarity || 'comum'] || RARITY_CONFIG.comum;
-
-                return (
-                  <div
-                    key={id}
-                    className="p-4 rounded-xl bg-stone-950/75 border border-stone-800 flex items-center justify-between gap-3"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className={`font-bold text-sm ${rConf.textCls}`}>
-                          {item.name}
-                        </span>
-                        <span className="text-xs font-extrabold text-amber-400">
-                          x{qty}
-                        </span>
-                      </div>
-                      <p className="text-xs text-stone-400">{item.description}</p>
-                    </div>
-
-                    {canUseNow && (
-                      <button
-                        type="button"
-                        onClick={() => useItemOutOfBattle(id)}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-200 border border-emerald-500/40 text-xs font-bold shrink-0 transition"
-                      >
-                        Beber
-                      </button>
                     )}
                   </div>
-                );
-              })}
-          </div>
-        )}
+
+                  {/* Botões de Equipar / Desequipar / Vender / Beber */}
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {kind === 'weapon' && (
+                      <>
+                        {!isStarterWeapon && !isEquipped && (
+                          <button
+                            type="button"
+                            onClick={() => sellWeapon(data.id)}
+                            className="px-3 py-2 medieval-btn text-amber-200 text-xs font-bold flex items-center gap-1.5"
+                          >
+                            <Coins className="w-3.5 h-3.5 text-amber-400" />
+                            <span>Vender (+{data.sellPrice || 50} Ouro)</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={isEquipped || !isCompatible}
+                          onClick={() => equipWeapon(data.id)}
+                          className={`font-rpg px-4 py-2 rounded-sm text-xs font-bold border ${
+                            isEquipped
+                              ? 'bg-[#261b11] border-[#593f21] text-[#9e8769]'
+                              : !isCompatible
+                              ? 'bg-red-950/50 border-red-800/50 text-red-300/70 cursor-not-allowed'
+                              : 'medieval-btn-primary'
+                          }`}
+                        >
+                          {isEquipped
+                            ? '✓ Empunhada'
+                            : !isCompatible
+                            ? '🔒 Outra Classe'
+                            : 'Equipar Arma'}
+                        </button>
+                      </>
+                    )}
+
+                    {kind === 'armor' && (
+                      <>
+                        {!isEquipped && (
+                          <button
+                            type="button"
+                            onClick={() => sellArmor(data.id)}
+                            className="px-3 py-2 medieval-btn text-amber-200 text-xs font-bold flex items-center gap-1.5"
+                          >
+                            <Coins className="w-3.5 h-3.5 text-amber-400" />
+                            <span>Vender (+{data.sellPrice || 20} Ouro)</span>
+                          </button>
+                        )}
+                        {isEquipped ? (
+                          <button
+                            type="button"
+                            onClick={() => unequipArmor(data.slot)}
+                            className="px-4 py-2 medieval-btn text-xs font-bold"
+                          >
+                            Desequipar
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!isCompatible}
+                            onClick={() => equipArmor(data.id)}
+                            className={`font-rpg px-4 py-2 rounded-sm text-xs font-bold border ${
+                              !isCompatible
+                                ? 'bg-red-950/50 border-red-800/50 text-red-300/70 cursor-not-allowed'
+                                : 'medieval-btn-primary'
+                            }`}
+                          >
+                            {!isCompatible
+                              ? '🔒 Outra Classe'
+                              : `Equipar ${ARMOR_SLOTS[data.slot]?.shortLabel}`}
+                          </button>
+                        )}
+                      </>
+                    )}
+
+                    {kind === 'relic' && (
+                      <button
+                        type="button"
+                        onClick={() => toggleRelicAttunement(data.id)}
+                        className={`px-4 py-2 text-xs font-bold ${
+                          isEquipped ? 'medieval-btn' : 'medieval-btn-primary'
+                        }`}
+                      >
+                        {isEquipped
+                          ? 'Dessintonizar Relíquia'
+                          : `Sintonizar (${attunedRelics.length}/${MAX_ATTUNED_RELICS})`}
+                      </button>
+                    )}
+
+                    {kind === 'potion' &&
+                      (data.type === 'heal_hp' || data.type === 'heal_mp') && (
+                        <button
+                          type="button"
+                          onClick={() => useItemOutOfBattle(selectedEntry.id)}
+                          className="px-4 py-2 medieval-btn-primary text-xs font-bold"
+                        >
+                          Beber Poção
+                        </button>
+                      )}
+                  </div>
+                </div>
+
+                {/* Grade Comparativa de Atributos (para Armas e Armaduras) */}
+                {showStatComparison && (
+                  <div className="space-y-2">
+                    <div className="text-xs text-[#baa282] italic">
+                      Comparando com:{' '}
+                      <strong className="text-[#f5e8d3] not-italic">
+                        {comparedEquipped
+                          ? `${comparedEquipped.name} (Equipada)`
+                          : `[Slot de ${ARMOR_SLOTS[data.slot]?.shortLabel} Vazio]`}
+                      </strong>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {STAT_ROWS.map(({ key, label, suffix }) => {
+                        const curBonus = comparedEquipped?.bonuses?.[key] || 0;
+                        const selBonus = data.bonuses?.[key] || 0;
+                        const diff = selBonus - curBonus;
+
+                        const curTotal = eff?.[key] || 0;
+                        const nextTotal = previewStats?.[key] || 0;
+
+                        if (curBonus === 0 && selBonus === 0) return null;
+
+                        return (
+                          <div
+                            key={key}
+                            className="medieval-subpanel p-2.5 flex flex-col justify-between gap-1"
+                          >
+                            <div className="font-rpg text-[10px] text-[#baa282] font-bold uppercase">
+                              {label}
+                            </div>
+
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-xs text-[#dfd0b8]">
+                                Bônus:{' '}
+                                <strong className="text-[#f6ead7]">
+                                  +{selBonus}
+                                  {suffix}
+                                </strong>
+                              </span>
+
+                              <span
+                                className={`font-rpg text-xs font-extrabold flex items-center gap-0.5 ${
+                                  diff > 0
+                                    ? 'text-emerald-400'
+                                    : diff < 0
+                                    ? 'text-red-400'
+                                    : 'text-[#8c775c]'
+                                }`}
+                              >
+                                {diff > 0 ? (
+                                  <>
+                                    <ArrowUpRight className="w-3.5 h-3.5" />+
+                                    {diff}
+                                    {suffix}
+                                  </>
+                                ) : diff < 0 ? (
+                                  <>
+                                    <ArrowDownRight className="w-3.5 h-3.5" />
+                                    {diff}
+                                    {suffix}
+                                  </>
+                                ) : (
+                                  <>
+                                    <Minus className="w-3 h-3" />0{suffix}
+                                  </>
+                                )}
+                              </span>
+                            </div>
+
+                            <div className="text-xs text-[#9c8669] pt-1 border-t border-[#543c20]/45">
+                              Herói: {curTotal}
+                              {suffix} →{' '}
+                              <strong
+                                className={
+                                  diff > 0
+                                    ? 'text-emerald-300'
+                                    : diff < 0
+                                    ? 'text-red-300'
+                                    : 'text-[#dfd0b8]'
+                                }
+                              >
+                                {nextTotal}
+                                {suffix}
+                              </strong>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
       </div>
     </div>
   );

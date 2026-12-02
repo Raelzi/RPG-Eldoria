@@ -39,7 +39,7 @@ export const REGIONS = {
   dungeon: {
     id: 'dungeon',
     name: 'Masmorra Profunda',
-    dangerLabel: 'Apêndice A • Armadilhas & Monstros',
+    dangerLabel: 'Armadilhas & Monstros',
     encounterRate: 0.5,
     enemyTier: 'tier2',
   },
@@ -221,7 +221,7 @@ export function buildScene(sceneId, state) {
         {
           id: 'climb_roots',
           label: 'Escalar as raízes espinhosas até o relicário oculto',
-          hint: 'Teste de Destreza (DES >= 12) para obter uma Arma Mágica (Cap. 7)!',
+          hint: 'Teste de Destreza (DES >= 12) para obter uma Arma Mágica!',
           statCheck: { stat: 'dex', target: 12 },
           encounterChance: 0.45,
           nextScene: 'citadel_gates',
@@ -596,7 +596,7 @@ function generateDungeonRoomScene(state) {
       title: `${chamber.name} — A Arca Solitária`,
       paragraphs: [
         `${chamber.desc} O local tem ${air} e o ${sound}.`,
-        `Bem no centro do ladrilho repousa um baú reforçado com cantoneiras de ferro intactas, estranhamente livre de poeira. Pode guardar uma Relíquia do Cap. 7... ou ser um faminto Mímico em espreita!`,
+        `Bem no centro do ladrilho repousa um baú reforçado com cantoneiras de ferro intactas, estranhamente livre de poeira. Pode guardar uma Relíquia Mágica... ou ser um faminto Mímico em espreita!`,
       ],
       choices: [
         {
@@ -745,7 +745,7 @@ function generateDeckScene(sceneId, state) {
           : `As placas restantes do Baralho das Surpresas desaparecem em um clarão etéreo, cumprindo seu fado nesta era.`,
       ]
     : [
-        `Sobre um pedestal de ônix repousa uma bolsa de couro contendo vinte e duas placas finas de marfim e pergaminho iluminado: o lendário **Baralho das Surpresas** (Guia do Mestre, Cap. 7)!`,
+        `Sobre um pedestal de ônix repousa uma bolsa de couro contendo vinte e duas placas finas de marfim e pergaminho iluminado: o lendário **Baralho das Surpresas**!`,
         `Reza a lenda que puxar uma carta pode conceder Armas Lendárias, riquezas reais, níveis instantâneos... ou invocar o próprio Avatar da Morte. Quantas vezes você ousa desafiar o acaso?`,
       ];
 
@@ -780,7 +780,7 @@ function generateDeckScene(sceneId, state) {
     id: `${sceneId}_${Date.now()}`,
     region: regionKey,
     isSpecialEvent: true,
-    chapter: 'Relíquia Lendária • Guia do Mestre (Cap. 7)',
+    chapter: 'Relíquia Ancestral do Destino',
     title: 'O Baralho das Surpresas',
     paragraphs,
     choices,
@@ -827,41 +827,41 @@ function generateProceduralScene(sceneId, state) {
 
   const templates = [
     {
-      title: 'O Mercador Arcano de Raridades (Cap. 7)',
+      title: 'O Mercador Arcano de Raridades',
       paragraphs: [
-        `Sob uma tenda iluminada por lanternas flutuantes, um artífice planar exibe poções destiladas e relíquias encantadas trazidas de masmorras distantes.`,
+        `Sob uma tenda iluminada por lanternas flutuantes, um artífice errante exibe poções destiladas e relíquias encantadas trazidas de masmorras distantes.`,
       ],
       choices: [
         {
           id: 'buy_greater_potion',
-          label: 'Comprar Poção de Cura Maior (55 Ouro)',
+          label: 'Comprar Poção de Cura Maior (80 Ouro)',
           hint: 'Incomum • Restaura 105 HP imediatamente',
           encounterChance: 0.15,
           nextScene: returnScene,
           consequence: {
-            buyItem: { itemId: 'greater_healing_potion', cost: 55 },
-            journalText: `Você adquiriu uma Poção de Cura Maior com o artífice planar.`,
+            buyItem: { itemId: 'greater_healing_potion', cost: 80 },
+            journalText: `Você adquiriu uma Poção de Cura Maior com o artífice errante.`,
           },
         },
         {
           id: 'buy_heroism_potion',
-          label: 'Comprar Poção de Heroísmo (65 Ouro)',
+          label: 'Comprar Poção de Heroísmo (115 Ouro)',
           hint: 'Rara • Concede +25 Escudo e +6 ATK em combate',
           encounterChance: 0.15,
           nextScene: returnScene,
           consequence: {
-            buyItem: { itemId: 'potion_heroism', cost: 65 },
+            buyItem: { itemId: 'potion_heroism', cost: 115 },
             journalText: `Você comprou uma rara Poção de Heroísmo para os próximos duelos.`,
           },
         },
         {
           id: 'buy_mystery_relic',
-          label: 'Adquirir Relíquia Maravilhosa Lacrada (95 Ouro)',
-          hint: 'Obtém uma Relíquia Sintonizável do Cap. 7 (Anéis, Mantos, Botas, Amuletos)!',
+          label: 'Adquirir Relíquia Maravilhosa Lacrada (150 Ouro)',
+          hint: 'Obtém uma Relíquia Sintonizável (Anéis, Mantos, Talismãs, Amuletos)!',
           encounterChance: 0.25,
           nextScene: returnScene,
           consequence: {
-            buyMagicRelic: 95,
+            buyMagicRelic: 150,
             journalText: `Você investiu seu ouro em uma Relíquia Maravilhosa sintonizável!`,
           },
         },
@@ -870,19 +870,19 @@ function generateProceduralScene(sceneId, state) {
           label:
             returnScene === 'proc_endless_adventure'
               ? 'Seguir adiante pela fronteira'
-              : 'Comprar Poção Comum (25 Ouro) ou seguir trilha',
-          hint: 'Compra Poção de Cura comum (se tiver 25 Ouro) e continua viagem',
+              : 'Comprar Poção Comum (30 Ouro) ou seguir trilha',
+          hint: 'Compra Poção de Cura comum (se tiver 30 Ouro) e continua viagem',
           encounterChance: 0.35,
           nextScene: returnScene,
           consequence: {
-            buyItem: { itemId: 'health_potion', cost: 25 },
+            buyItem: { itemId: 'health_potion', cost: 30 },
             journalText: `Você reabasteceu suprimentos básicos e retomou sua marcha.`,
           },
         },
       ],
     },
     {
-      title: 'Santuário das Bênçãos Sobrenaturais (Cap. 7)',
+      title: 'Santuário das Bênçãos Divinas',
       paragraphs: [
         `Entre colunas de mármore intocadas pela corrupção, um raio de luz astral incide sobre um cálice dourado. É um altar consagrado pelos deuses antigos, capaz de conceder Dons Sobrenaturais permanentes.`,
       ],
@@ -890,7 +890,7 @@ function generateProceduralScene(sceneId, state) {
         {
           id: 'pray_for_blessing',
           label: 'Ajoelhar-se e receber uma Bênção Divina Permanente',
-          hint: 'Concede 1 Bênção Sobrenatural do Guia do Mestre e purifica maldições!',
+          hint: 'Concede 1 Bênção Sobrenatural permanente e purifica maldições!',
           encounterChance: 0.3,
           nextScene: returnScene,
           consequence: {
@@ -914,7 +914,7 @@ function generateProceduralScene(sceneId, state) {
       ],
     },
     {
-      title: 'Entrada de Masmorra Soterrada (Apêndice A)',
+      title: 'Entrada de Masmorra Soterrada',
       paragraphs: [
         `Um deslizamento recente revelou um portão de pedra entalhado com runas de advertência que desce para a escuridão profunda. O ar frio traz o eco de engrenagens e o brilho distante de tesouros antigos.`,
       ],
@@ -922,7 +922,7 @@ function generateProceduralScene(sceneId, state) {
         {
           id: 'enter_proc_dungeon',
           label: 'Acender uma tocha e explorar a Masmorra Aleatória (4 Salas)',
-          hint: 'Incursão completa com armadilhas do Cap. 5, Mímicos e Pilha de Tesouro no final!',
+          hint: 'Incursão completa com armadilhas, Mímicos e Pilha de Tesouro no final!',
           encounterChance: 0.0,
           nextScene: 'dungeon_room',
           consequence: {
@@ -1014,16 +1014,63 @@ function generateProceduralScene(sceneId, state) {
     chapter:
       returnScene === 'proc_endless_adventure'
         ? 'Crônicas Infinitas • Além do Véu'
-        : 'Exploração Dinâmica • Evento do Guia do Mestre',
+        : 'Exploração Dinâmica • Terras de Eldoria',
     title: chosen.title,
     paragraphs: chosen.paragraphs,
     choices: extraChoices,
   };
 }
 
+function rollWeaponRarity({
+  playerLevel = 1,
+  ndValue = 0.25,
+  isBoss = false,
+  isSpecialLoot = false,
+}) {
+  const r = Math.random();
+
+  if (isBoss || isSpecialLoot) {
+    if (playerLevel <= 2) {
+      if (r < 0.35) return 'incomum';
+      if (r < 0.8) return 'raro';
+      if (r < 0.98) return 'epico';
+      return 'lendario';
+    }
+    if (playerLevel <= 4) {
+      if (r < 0.15) return 'incomum';
+      if (r < 0.57) return 'raro';
+      if (r < 0.9) return 'epico';
+      return 'lendario';
+    }
+    if (r < 0.3) return 'raro';
+    if (r < 0.75) return 'epico';
+    return 'lendario';
+  }
+
+  // Drops normais escalados por nível e ND
+  if (playerLevel <= 2 && ndValue < 2) {
+    if (r < 0.8) return 'incomum';
+    if (r < 0.99) return 'raro';
+    return 'epico';
+  }
+
+  if (playerLevel <= 4 && ndValue < 5) {
+    if (r < 0.52) return 'incomum';
+    if (r < 0.87) return 'raro';
+    if (r < 0.985) return 'epico';
+    return 'lendario';
+  }
+
+  if (r < 0.25) return 'incomum';
+  if (r < 0.67) return 'raro';
+  if (r < 0.93) return 'epico';
+  return 'lendario';
+}
+
 export function pickRandomRareWeapon(
   excludeWeaponIds = [],
-  preferredClassId = null
+  preferredClassId = null,
+  dropContext = {}
 ) {
   const excluded = Array.isArray(excludeWeaponIds)
     ? excludeWeaponIds
@@ -1031,8 +1078,12 @@ export function pickRandomRareWeapon(
   const unowned = LOOT_WEAPONS.filter((w) => !excluded.includes(w.id));
   const basePool = unowned.length > 0 ? unowned : LOOT_WEAPONS;
 
-  if (preferredClassId && Math.random() < 0.6) {
-    const classMatches = basePool.filter((w) =>
+  const targetRarity = rollWeaponRarity(dropContext);
+  const rarityMatches = basePool.filter((w) => w.rarity === targetRarity);
+  const activePool = rarityMatches.length > 0 ? rarityMatches : basePool;
+
+  if (preferredClassId && Math.random() < 0.62) {
+    const classMatches = activePool.filter((w) =>
       isWeaponCompatible(w, preferredClassId)
     );
     if (classMatches.length > 0) {
@@ -1040,5 +1091,5 @@ export function pickRandomRareWeapon(
     }
   }
 
-  return basePool[Math.floor(Math.random() * basePool.length)];
+  return activePool[Math.floor(Math.random() * activePool.length)];
 }

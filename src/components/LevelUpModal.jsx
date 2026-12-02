@@ -32,43 +32,46 @@ export default function LevelUpModal() {
   const availablePoints = player.skillPoints || 0;
 
   return (
-    <div className="bg-stone-900/95 border border-amber-500/40 rounded-2xl p-4 sm:p-6 md:p-8 shadow-2xl space-y-6 animate-fade-in">
+    <div className="medieval-parchment p-5 sm:p-7 md:p-8 space-y-6 animate-fade-in">
       {/* Cabeçalho da Árvore */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#78562b]/45">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] font-bold uppercase tracking-widest mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-[#2b1d0f] text-amber-300 border border-amber-600/45 font-rpg text-[10px] font-bold uppercase tracking-widest mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            Árvore de Habilidades • {player.classInfo.name}
+            Grimório de Maestria • {player.classInfo.name}
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-stone-100">
+          <h2 className="text-2xl sm:text-3xl font-bold text-[#f6ead7]">
             Nível {player.level} — Especialização
           </h2>
-          <p className="text-xs sm:text-sm text-stone-400 mt-1">
-            Evolua suas técnicas ativas até o Nv. 3 ou desbloqueie passivas e talentos mestres da sua classe.
+          <p className="text-sm text-[#cbb799] italic mt-1">
+            Aprimore suas técnicas ativas até o Nv. 3 ou desperte passivas e
+            talentos lendários do seu caminho.
           </p>
         </div>
 
         <div className="flex items-center gap-3 self-start sm:self-center shrink-0">
           <div
-            className={`px-3.5 py-2 rounded-xl border text-center ${
+            className={`px-3.5 py-2 rounded-sm border text-center ${
               availablePoints > 0
-                ? 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-lg shadow-amber-950/40'
-                : 'bg-stone-950 border-stone-800 text-stone-400'
+                ? 'bg-[#362410] border-amber-400 text-amber-200 shadow-md'
+                : 'medieval-subpanel text-[#baa282]'
             }`}
           >
-            <div className="text-[10px] uppercase tracking-wider font-semibold">
+            <div className="font-rpg text-[10px] uppercase tracking-wider font-bold">
               Pontos Livres
             </div>
-            <div className="text-xl font-extrabold">{availablePoints} PH</div>
+            <div className="font-rpg text-xl font-extrabold">
+              {availablePoints} PH
+            </div>
           </div>
 
           <button
             type="button"
             onClick={closeLevelUpModal}
-            className="px-3.5 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition"
+            className="px-3.5 py-2.5 medieval-btn text-xs sm:text-sm font-bold flex items-center gap-1.5"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Voltar ao Jogo</span>
+            <ArrowLeft className="w-4 h-4 text-amber-400" />
+            <span>Voltar</span>
           </button>
         </div>
       </div>
@@ -90,39 +93,42 @@ export default function LevelUpModal() {
           return (
             <div
               key={branch.id}
-              className={`rounded-2xl p-4 sm:p-5 border flex flex-col gap-4 ${
+              className={`rounded-sm p-4 sm:p-5 border flex flex-col gap-4 ${
                 isEquippedWeapon
-                  ? 'bg-stone-950/85 border-amber-500/40 shadow-lg'
-                  : 'bg-stone-950/50 border-stone-800/90'
+                  ? 'bg-[#1d150d] border-amber-500/55 shadow-lg'
+                  : 'medieval-subpanel'
               }`}
             >
               {/* Título do Ramo */}
-              <div className="flex items-start justify-between gap-2 pb-3 border-b border-stone-800/80">
+              <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#6e4f2a]/40">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-lg font-bold text-stone-100">
+                    <h3 className="text-lg font-bold text-[#f5e8d3]">
                       {branch.name}
                     </h3>
                     {isEquippedWeapon && (
-                      <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">
-                        Arma Atual
+                      <span className="font-rpg text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-sm bg-[#382510] text-amber-300 border border-amber-500/45 font-bold">
+                        Ramo Ativo
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-stone-400 mt-0.5">
-                    Foco: <strong className="text-stone-200">{branch.subtitle}</strong>
+                  <p className="text-xs sm:text-sm text-[#baa282] italic mt-0.5">
+                    Foco:{' '}
+                    <strong className="text-[#eedec6] not-italic">
+                      {branch.subtitle}
+                    </strong>
                   </p>
                 </div>
 
-                <span className="text-xs px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-800 text-stone-300 font-semibold shrink-0">
-                  {branchPointsSpent} pts no ramo
+                <span className="font-rpg text-[11px] px-2.5 py-1 rounded-sm bg-[#120d08] border border-[#5d4223] text-[#decbb0] font-bold shrink-0">
+                  {branchPointsSpent} pts
                 </span>
               </div>
 
-              {/* TIER 1: As 2 Habilidades da Arma */}
+              {/* TIER 1 */}
               <div className="space-y-2">
-                <div className="text-[10px] uppercase tracking-widest text-purple-300 font-semibold">
-                  Tier 1 • Habilidades de Combate
+                <div className="font-rpg text-[10px] uppercase tracking-widest text-amber-300/90 font-bold">
+                  I • Técnicas de Combate
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {tier1Nodes.map((node) => {
@@ -137,38 +143,38 @@ export default function LevelUpModal() {
                         type="button"
                         disabled={!canUpgrade}
                         onClick={() => investSkillTreeNode(node.id)}
-                        className={`text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-2 ${
+                        className={`text-left p-3.5 rounded-sm border transition-all flex flex-col justify-between gap-2 ${
                           isMax
-                            ? 'bg-amber-500/10 border-amber-500/50'
+                            ? 'bg-[#2c1f0f] border-amber-500/60'
                             : rank > 0
                             ? canUpgrade
-                              ? 'bg-purple-950/35 hover:bg-purple-900/40 border-purple-500/60 active:scale-[0.99]'
-                              : 'bg-purple-950/20 border-purple-500/30'
+                              ? 'bg-[#251a11] hover:bg-[#312215] border-amber-500/55'
+                              : 'bg-[#1b130c] border-[#6b4d29]'
                             : canUpgrade
-                            ? 'bg-stone-900 hover:bg-stone-800 border-stone-700 hover:border-amber-400 active:scale-[0.99]'
-                            : 'bg-stone-900/50 border-stone-800/80 opacity-75'
+                            ? 'bg-[#19120b] hover:bg-[#261b10] border-[#78562b] hover:border-amber-400'
+                            : 'bg-[#120d08] border-[#42301a] opacity-75'
                         }`}
                       >
                         <div>
                           <div className="flex items-center justify-between gap-1.5">
-                            <span className="font-bold text-stone-100 text-sm flex items-center gap-1.5">
-                              <Zap className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                            <span className="font-rpg font-bold text-[#f5e8d3] text-xs sm:text-sm flex items-center gap-1.5">
+                              <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                               {node.name}
                             </span>
                             <span
-                              className={`text-[11px] px-2 py-0.5 rounded font-bold shrink-0 ${
+                              className={`font-rpg text-[10px] px-2 py-0.5 rounded-sm font-bold shrink-0 ${
                                 isMax
-                                  ? 'bg-amber-500/25 text-amber-300'
+                                  ? 'bg-amber-500/25 text-amber-300 border border-amber-500/40'
                                   : rank > 0
-                                  ? 'bg-purple-500/25 text-purple-200'
-                                  : 'bg-stone-800 text-stone-400'
+                                  ? 'bg-[#332211] text-amber-200 border border-amber-700/40'
+                                  : 'bg-[#1c140c] text-[#9e8769]'
                               }`}
                             >
                               {rank}/{node.maxRank}
                             </span>
                           </div>
 
-                          <div className="mt-2 space-y-1 text-[11px]">
+                          <div className="mt-2 space-y-1 text-xs">
                             {notes.map((line, idx) => {
                               const tierLvl = idx + 1;
                               const unlocked = rank >= tierLvl;
@@ -178,10 +184,10 @@ export default function LevelUpModal() {
                                   key={idx}
                                   className={`leading-snug ${
                                     unlocked
-                                      ? 'text-emerald-300 font-medium'
+                                      ? 'text-emerald-300 font-semibold'
                                       : isNext
-                                      ? 'text-stone-300'
-                                      : 'text-stone-500'
+                                      ? 'text-[#dfd0b8]'
+                                      : 'text-[#8c775c]'
                                   }`}
                                 >
                                   {unlocked ? '✓ ' : isNext ? '→ ' : '• '}
@@ -193,10 +199,10 @@ export default function LevelUpModal() {
                         </div>
 
                         {canUpgrade && (
-                          <div className="pt-1.5 border-t border-stone-800/80 text-[11px] font-semibold text-amber-300">
+                          <div className="pt-1.5 border-t border-[#5e4324]/50 font-rpg text-[10px] font-bold text-amber-300 uppercase">
                             {rank === 0
-                              ? '+ Desbloquear Habilidade (1 PH)'
-                              : `+ Evoluir para Nv. ${rank + 1} (1 PH)`}
+                              ? '+ Desbloquear (1 PH)'
+                              : `+ Aprimorar Nv. ${rank + 1} (1 PH)`}
                           </div>
                         )}
                       </button>
@@ -205,130 +211,137 @@ export default function LevelUpModal() {
                 </div>
               </div>
 
-              <div className="flex justify-center text-stone-600 -my-1">
+              <div className="flex justify-center text-[#8a6537] -my-1">
                 <ArrowDown className="w-4 h-4" />
               </div>
 
-              {/* TIER 2: Passiva do Ramo */}
-              {tier2Node && (() => {
-                const rank = getNodeRank(player, tier2Node);
-                const isMax = rank >= tier2Node.maxRank;
-                const meetsReq = branchPointsSpent >= (tier2Node.reqBranchPoints || 2);
-                const canUpgrade = availablePoints > 0 && meetsReq && !isMax;
+              {/* TIER 2 */}
+              {tier2Node &&
+                (() => {
+                  const rank = getNodeRank(player, tier2Node);
+                  const isMax = rank >= tier2Node.maxRank;
+                  const meetsReq =
+                    branchPointsSpent >= (tier2Node.reqBranchPoints || 2);
+                  const canUpgrade = availablePoints > 0 && meetsReq && !isMax;
 
-                return (
-                  <div className="space-y-1.5">
-                    <div className="text-[10px] uppercase tracking-widest text-cyan-300 font-semibold">
-                      Tier 2 • Passiva de Especialização
-                    </div>
-                    <button
-                      type="button"
-                      disabled={!canUpgrade}
-                      onClick={() => investSkillTreeNode(tier2Node.id)}
-                      className={`w-full text-left p-3.5 rounded-xl border transition-all ${
-                        isMax
-                          ? 'bg-amber-500/10 border-amber-500/50'
-                          : !meetsReq
-                          ? 'bg-stone-900/40 border-stone-800/70 opacity-60 cursor-not-allowed'
-                          : canUpgrade
-                          ? 'bg-cyan-950/30 hover:bg-cyan-900/35 border-cyan-500/50 active:scale-[0.99]'
-                          : 'bg-stone-900/70 border-stone-800'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-stone-100 text-sm flex items-center gap-1.5">
-                          {meetsReq ? (
-                            <Shield className="w-4 h-4 text-cyan-400 shrink-0" />
-                          ) : (
-                            <Lock className="w-4 h-4 text-stone-500 shrink-0" />
-                          )}
-                          {tier2Node.name}
-                        </span>
-                        <span className="text-xs px-2 py-0.5 rounded bg-stone-800 text-cyan-200 font-bold">
-                          {rank}/{tier2Node.maxRank}
-                        </span>
+                  return (
+                    <div className="space-y-1.5">
+                      <div className="font-rpg text-[10px] uppercase tracking-widest text-cyan-300/90 font-bold">
+                        II • Dom de Especialização
                       </div>
-                      <p className="text-xs text-stone-300 mt-1">
-                        {tier2Node.description}
-                      </p>
-                      {!meetsReq ? (
-                        <p className="text-[11px] text-amber-400/90 mt-1.5 font-medium">
-                          🔒 Requer {tier2Node.reqBranchPoints} pontos investidos neste ramo
+                      <button
+                        type="button"
+                        disabled={!canUpgrade}
+                        onClick={() => investSkillTreeNode(tier2Node.id)}
+                        className={`w-full text-left p-3.5 rounded-sm border transition-all ${
+                          isMax
+                            ? 'bg-[#2c1f0f] border-amber-500/60'
+                            : !meetsReq
+                            ? 'bg-[#120d08] border-[#3d2b17] opacity-60 cursor-not-allowed'
+                            : canUpgrade
+                            ? 'bg-[#132429] hover:bg-[#193036] border-cyan-600/55'
+                            : 'bg-[#17110b] border-[#593f21]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-rpg font-bold text-[#f5e8d3] text-sm flex items-center gap-1.5">
+                            {meetsReq ? (
+                              <Shield className="w-4 h-4 text-cyan-400 shrink-0" />
+                            ) : (
+                              <Lock className="w-4 h-4 text-[#8c775c] shrink-0" />
+                            )}
+                            {tier2Node.name}
+                          </span>
+                          <span className="font-rpg text-xs px-2 py-0.5 rounded-sm bg-[#120d08] border border-[#523b20] text-cyan-200 font-bold">
+                            {rank}/{tier2Node.maxRank}
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-[#d9c8ae] mt-1">
+                          {tier2Node.description}
                         </p>
-                      ) : canUpgrade ? (
-                        <p className="text-[11px] text-amber-300 mt-1.5 font-semibold">
-                          + Aprimorar Passiva (1 PH)
-                        </p>
-                      ) : null}
-                    </button>
-                  </div>
-                );
-              })()}
+                        {!meetsReq ? (
+                          <p className="font-rpg text-[10px] text-amber-400/90 mt-1.5 font-bold">
+                            🔒 Requer {tier2Node.reqBranchPoints} pontos neste
+                            ramo
+                          </p>
+                        ) : canUpgrade ? (
+                          <p className="font-rpg text-[10px] text-amber-300 mt-1.5 font-bold uppercase">
+                            + Aprimorar Passiva (1 PH)
+                          </p>
+                        ) : null}
+                      </button>
+                    </div>
+                  );
+                })()}
 
-              <div className="flex justify-center text-stone-600 -my-1">
+              <div className="flex justify-center text-[#8a6537] -my-1">
                 <ArrowDown className="w-4 h-4" />
               </div>
 
-              {/* TIER 3: Talento Mestre (Keystone) */}
-              {tier3Node && (() => {
-                const rank = getNodeRank(player, tier3Node);
-                const isMax = rank >= tier3Node.maxRank;
-                const prevRank = tier2Node ? getNodeRank(player, tier2Node) : 1;
-                const meetsLevel = player.level >= (tier3Node.reqLevel || 4);
-                const meetsPrev = prevRank > 0;
-                const meetsAll = meetsLevel && meetsPrev;
-                const canUpgrade = availablePoints > 0 && meetsAll && !isMax;
+              {/* TIER 3 */}
+              {tier3Node &&
+                (() => {
+                  const rank = getNodeRank(player, tier3Node);
+                  const isMax = rank >= tier3Node.maxRank;
+                  const prevRank = tier2Node
+                    ? getNodeRank(player, tier2Node)
+                    : 1;
+                  const meetsLevel = player.level >= (tier3Node.reqLevel || 4);
+                  const meetsPrev = prevRank > 0;
+                  const meetsAll = meetsLevel && meetsPrev;
+                  const canUpgrade = availablePoints > 0 && meetsAll && !isMax;
 
-                return (
-                  <div className="space-y-1.5">
-                    <div className="text-[10px] uppercase tracking-widest text-amber-400 font-semibold">
-                      Tier 3 • Talento Mestre Supremo
-                    </div>
-                    <button
-                      type="button"
-                      disabled={!canUpgrade}
-                      onClick={() => investSkillTreeNode(tier3Node.id)}
-                      className={`w-full text-left p-3.5 rounded-xl border transition-all ${
-                        isMax
-                          ? 'bg-gradient-to-r from-amber-500/20 to-amber-600/10 border-amber-400 shadow-md'
-                          : !meetsAll
-                          ? 'bg-stone-900/40 border-stone-800/70 opacity-60 cursor-not-allowed'
-                          : canUpgrade
-                          ? 'bg-amber-950/35 hover:bg-amber-900/40 border-amber-500/60 active:scale-[0.99]'
-                          : 'bg-stone-900/70 border-stone-800'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-stone-100 text-sm flex items-center gap-1.5">
-                          {isMax ? (
-                            <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
-                          ) : meetsAll ? (
-                            <Crown className="w-4 h-4 text-amber-400 shrink-0" />
-                          ) : (
-                            <Lock className="w-4 h-4 text-stone-500 shrink-0" />
-                          )}
-                          {tier3Node.name}
-                        </span>
-                        <span className="text-xs px-2 py-0.5 rounded bg-stone-800 text-amber-300 font-bold">
-                          {rank}/{tier3Node.maxRank}
-                        </span>
+                  return (
+                    <div className="space-y-1.5">
+                      <div className="font-rpg text-[10px] uppercase tracking-widest text-amber-400 font-bold">
+                        III • Maestria Lendária
                       </div>
-                      <p className="text-xs text-stone-300 mt-1 leading-relaxed">
-                        {tier3Node.description}
-                      </p>
-                      {!meetsAll ? (
-                        <p className="text-[11px] text-amber-400/90 mt-1.5 font-medium">
-                          🔒 Requer Nível {tier3Node.reqLevel} e Passiva Tier 2 desbloqueada
+                      <button
+                        type="button"
+                        disabled={!canUpgrade}
+                        onClick={() => investSkillTreeNode(tier3Node.id)}
+                        className={`w-full text-left p-3.5 rounded-sm border transition-all ${
+                          isMax
+                            ? 'bg-gradient-to-r from-[#3b2810] to-[#26190a] border-amber-400 shadow-md'
+                            : !meetsAll
+                            ? 'bg-[#120d08] border-[#3d2b17] opacity-60 cursor-not-allowed'
+                            : canUpgrade
+                            ? 'bg-[#33220f] hover:bg-[#422c14] border-amber-400'
+                            : 'bg-[#17110b] border-[#593f21]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-rpg font-bold text-[#f5e8d3] text-sm flex items-center gap-1.5">
+                            {isMax ? (
+                              <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
+                            ) : meetsAll ? (
+                              <Crown className="w-4 h-4 text-amber-400 shrink-0" />
+                            ) : (
+                              <Lock className="w-4 h-4 text-[#8c775c] shrink-0" />
+                            )}
+                            {tier3Node.name}
+                          </span>
+                          <span className="font-rpg text-xs px-2 py-0.5 rounded-sm bg-[#120d08] border border-[#523b20] text-amber-300 font-bold">
+                            {rank}/{tier3Node.maxRank}
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-[#dfd0b8] mt-1 leading-relaxed">
+                          {tier3Node.description}
                         </p>
-                      ) : canUpgrade ? (
-                        <p className="text-[11px] text-amber-300 mt-1.5 font-semibold">
-                          + Desbloquear Talento Mestre (1 PH)
-                        </p>
-                      ) : null}
-                    </button>
-                  </div>
-                );
-              })()}
+                        {!meetsAll ? (
+                          <p className="font-rpg text-[10px] text-amber-400/90 mt-1.5 font-bold">
+                            🔒 Requer Nível {tier3Node.reqLevel} e Passiva II
+                            desbloqueada
+                          </p>
+                        ) : canUpgrade ? (
+                          <p className="font-rpg text-[10px] text-amber-300 mt-1.5 font-bold uppercase">
+                            + Despertar Maestria (1 PH)
+                          </p>
+                        ) : null}
+                      </button>
+                    </div>
+                  );
+                })()}
             </div>
           );
         })}

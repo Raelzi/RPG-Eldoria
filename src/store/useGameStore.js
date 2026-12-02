@@ -16,11 +16,19 @@ import {
   DUNGEON_THEMES,
   MAGIC_RELICS,
   MAX_ATTUNED_RELICS,
+  RARITY_CONFIG,
   SUPERNATURAL_BLESSINGS,
   pickRandomBlessing,
   pickRandomMagicRelic,
 } from '../data/dndContentData';
 import { CLASS_SKILL_TREES } from '../data/skillTreeData';
+import {
+  ARMORS_CATALOG,
+  ARMOR_SLOTS,
+  isArmorCompatible,
+  pickRandomArmorDrop,
+  resolveArmorData,
+} from '../data/armorData';
 import { spawnEnemy } from '../data/enemiesData';
 import {
   REGIONS,
@@ -51,6 +59,18 @@ export function computeStatsWithWeapon(player, candidateWeapon) {
   });
 }
 
+export function computeStatsWithArmor(player, candidateArmor) {
+  if (!player || !candidateArmor) return computeEffectiveStats(player);
+  const resolvedArmor = resolveArmorData(candidateArmor);
+  return computeEffectiveStats({
+    ...player,
+    equippedArmor: {
+      ...(player.equippedArmor || {}),
+      [resolvedArmor.slot]: resolvedArmor,
+    },
+  });
+}
+
 function computeEffectiveStats(player) {
   if (!player) return null;
   const resolvedWeapon = resolveWeaponData(player.weapon);
@@ -64,7 +84,7 @@ function computeEffectiveStats(player) {
     critChance: 0,
   };
 
-  const relicBonuses = {
+  const gearBonuses = {
     str: 0,
     int: 0,
     dex: 0,
@@ -74,15 +94,26 @@ function computeEffectiveStats(player) {
     critChance: 0,
   };
 
+  // Somar bônus das 3 peças de Armadura equipadas (Elmo, Peitoral e Botas)
+  const eqArmor = player.equippedArmor || {};
+  ['helm', 'chest', 'boots'].forEach((slotKey) => {
+    const piece = resolveArmorData(eqArmor[slotKey]);
+    if (piece?.bonuses) {
+      Object.entries(piece.bonuses).forEach(([k, val]) => {
+        gearBonuses[k] = (gearBonuses[k] || 0) + val;
+      });
+    }
+  });
+
   getAttunedRelicObjects(player).forEach((rel) => {
     Object.entries(rel.bonuses || {}).forEach(([k, val]) => {
-      relicBonuses[k] = (relicBonuses[k] || 0) + val;
+      gearBonuses[k] = (gearBonuses[k] || 0) + val;
     });
   });
 
   getBlessingObjects(player).forEach((bl) => {
     Object.entries(bl.bonuses || {}).forEach(([k, val]) => {
-      relicBonuses[k] = (relicBonuses[k] || 0) + val;
+      gearBonuses[k] = (gearBonuses[k] || 0) + val;
     });
   });
 
@@ -93,23 +124,23 @@ function computeEffectiveStats(player) {
   const curseDefPenalty = player.curses?.includes('euryale') ? 2 : 0;
 
   return {
-    maxHp: player.baseStats.maxHp + (b.maxHp || 0) + relicBonuses.maxHp,
-    maxMp: player.baseStats.maxMp + (b.maxMp || 0) + relicBonuses.maxMp,
-    str: player.baseStats.str + (b.str || 0) + relicBonuses.str + atkBonus,
-    int: player.baseStats.int + (b.int || 0) + relicBonuses.int,
-    dex: player.baseStats.dex + (b.dex || 0) + relicBonuses.dex,
+    maxHp: player.baseStats.maxHp + (b.maxHp || 0) + gearBonuses.maxHp,
+    maxMp: player.baseStats.maxMp + (b.maxMp || 0) + gearBonuses.maxMp,
+    str: player.baseStats.str + (b.str || 0) + gearBonuses.str + atkBonus,
+    int: player.baseStats.int + (b.int || 0) + gearBonuses.int,
+    dex: player.baseStats.dex + (b.dex || 0) + gearBonuses.dex,
     def: Math.max(
       0,
       player.baseStats.def +
         (b.def || 0) +
-        relicBonuses.def +
+        gearBonuses.def +
         defBonus -
         curseDefPenalty
     ),
     critChance:
       player.baseStats.critChance +
       (b.critChance || 0) +
-      relicBonuses.critChance,
+      gearBonuses.critChance,
   };
 }
 
@@ -156,12 +187,13 @@ export function getSummonStats(player) {
   };
 }
 
-function grantWeaponToInventory(player) {
+function grantWeaponToInventory(player, dropContext = {}) {
   const weaponsOwned = [...(player.weaponsOwned || [])];
   const unseenWeapons = [...(player.unseenWeapons || [])];
   const drop = pickRandomRareWeapon(
     weaponsOwned.map((w) => w.id),
-    player.classInfo?.id
+    player.classInfo?.id,
+    { playerLevel: player.level || 1, ...dropContext }
   );
   const alreadyHas = weaponsOwned.some((w) => w.id === drop.id);
   const compatible = isWeaponCompatible(drop, player.classInfo?.id);
@@ -199,17 +231,72 @@ function grantWeaponToInventory(player) {
 }
 
 function formatWeaponDropNote(res, prefix = '⚔️ Arma saqueada') {
+  const rLabel = RARITY_CONFIG[res.weapon.rarity]?.label || 'Comum';
   const sub = res.weapon.subClass ? ` • ${res.weapon.subClass}` : '';
   if (res.isDuplicate) {
-    return `${prefix}: ${res.weapon.name} repetida (+${res.bonusGold} Ouro)!`;
+    return `${prefix}: ${res.weapon.name} (${rLabel}) repetida (+${res.bonusGold} Ouro)!`;
   }
   if (res.compatible) {
-    return `${prefix}: [${res.weapon.name}${sub}] no Inventário (Compatível)!`;
+    return `${prefix}: [${res.weapon.name} — ${rLabel}${sub}] no Inventário (Compatível)!`;
   }
   const allowed = getWeaponCompatibleClasses(res.weapon)
     .map((cid) => CLASS_LABELS[cid] || cid)
     .join(', ');
-  return `${prefix}: [${res.weapon.name}${sub}] no Inventário (Classe: ${allowed})!`;
+  return `${prefix}: [${res.weapon.name} — ${rLabel}${sub}] no Inventário (Classe: ${allowed})!`;
+}
+
+function grantArmorToInventory(player, dropContext = {}) {
+  const armorsOwned = [...(player.armorsOwned || [])];
+  const unseenArmors = [...(player.unseenArmors || [])];
+  const drop = pickRandomArmorDrop(
+    armorsOwned.map((a) => a.id),
+    player.classInfo?.id,
+    { playerLevel: player.level || 1, ...dropContext }
+  );
+  const alreadyHas = armorsOwned.some((a) => a.id === drop.id);
+  const compatible = isArmorCompatible(drop, player.classInfo?.id);
+
+  if (alreadyHas) {
+    const bonusGold = drop.sellPrice || 25;
+    return {
+      armor: drop,
+      isDuplicate: true,
+      compatible,
+      bonusGold,
+      updatedPlayer: {
+        ...player,
+        gold: (player.gold || 0) + bonusGold,
+      },
+    };
+  }
+
+  armorsOwned.push(drop);
+  if (!unseenArmors.includes(drop.id)) {
+    unseenArmors.push(drop.id);
+  }
+
+  return {
+    armor: drop,
+    isDuplicate: false,
+    compatible,
+    bonusGold: 0,
+    updatedPlayer: {
+      ...player,
+      armorsOwned,
+      unseenArmors,
+    },
+  };
+}
+
+function formatArmorDropNote(res, prefix = '🛡️ Armadura saqueada') {
+  const rLabel = RARITY_CONFIG[res.armor.rarity]?.label || 'Comum';
+  const slotLabel = ARMOR_SLOTS[res.armor.slot]?.shortLabel || 'Armadura';
+  if (res.isDuplicate) {
+    return `${prefix}: ${res.armor.name} (${rLabel}) repetida (+${res.bonusGold} Ouro)!`;
+  }
+  return `${prefix}: [${res.armor.name} — ${slotLabel} ${rLabel}] no Inventário${
+    res.compatible ? ' (Compatível)!' : ' (Outra Classe)!'
+  }`;
 }
 
 function grantRelicToPlayer(player) {
@@ -383,6 +470,9 @@ export const useGameStore = create(
           weapon,
           weaponsOwned: [weapon],
           unseenWeapons: [],
+          equippedArmor: { helm: null, chest: null, boots: null },
+          armorsOwned: [],
+          unseenArmors: [],
           relicsOwned: [],
           attunedRelics: [],
           blessings: [],
@@ -516,11 +606,329 @@ export const useGameStore = create(
 
       markWeaponsSeen: () => {
         const { player } = get();
-        if (!player || !player.unseenWeapons?.length) return;
+        if (
+          !player ||
+          (!player.unseenWeapons?.length && !player.unseenArmors?.length)
+        ) {
+          return;
+        }
         set({
           player: {
             ...player,
             unseenWeapons: [],
+            unseenArmors: [],
+          },
+        });
+      },
+
+      // Equipar peça de armadura (Elmo, Peitoral ou Botas)
+      equipArmor: (armorId) => {
+        const { player, phase } = get();
+        if (!player || phase === 'battle') return;
+
+        const rawTarget = (player.armorsOwned || []).find(
+          (a) => a.id === armorId
+        );
+        if (!rawTarget) return;
+
+        const target = resolveArmorData(rawTarget);
+        if (!isArmorCompatible(target, player.classInfo.id)) {
+          const allowed = (target.compatibleClasses || [])
+            .map((cid) => CLASS_LABELS[cid] || cid)
+            .join(', ');
+          set({
+            lastOutcome: {
+              type: 'warning',
+              text: `🔒 ${target.name} não é compatível com ${player.classInfo.name}! Permitido para: ${allowed}.`,
+            },
+          });
+          return;
+        }
+
+        const nextEquipped = {
+          helm: null,
+          chest: null,
+          boots: null,
+          ...(player.equippedArmor || {}),
+          [target.slot]: target,
+        };
+        const nextUnseen = (player.unseenArmors || []).filter(
+          (id) => id !== armorId
+        );
+
+        const updatedPlayer = {
+          ...player,
+          equippedArmor: nextEquipped,
+          unseenArmors: nextUnseen,
+        };
+        const eff = computeEffectiveStats(updatedPlayer);
+        if (target.bonuses?.maxHp) {
+          updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp);
+        } else {
+          updatedPlayer.hp = Math.min(updatedPlayer.hp, eff.maxHp);
+        }
+        updatedPlayer.mp = Math.min(updatedPlayer.mp, eff.maxMp);
+
+        set({
+          player: updatedPlayer,
+          lastOutcome: {
+            type: 'success',
+            text: `🛡️ Equipou ${target.name} (${ARMOR_SLOTS[target.slot]?.shortLabel || 'Armadura'})!`,
+          },
+        });
+      },
+
+      unequipArmor: (slot) => {
+        const { player, phase } = get();
+        if (!player || phase === 'battle') return;
+        const currentPiece = player.equippedArmor?.[slot];
+        if (!currentPiece) return;
+
+        const nextEquipped = {
+          ...(player.equippedArmor || {}),
+          [slot]: null,
+        };
+        const updatedPlayer = {
+          ...player,
+          equippedArmor: nextEquipped,
+        };
+        const eff = computeEffectiveStats(updatedPlayer);
+        updatedPlayer.hp = Math.min(updatedPlayer.hp, eff.maxHp);
+        updatedPlayer.mp = Math.min(updatedPlayer.mp, eff.maxMp);
+
+        set({
+          player: updatedPlayer,
+          lastOutcome: {
+            type: 'info',
+            text: `Desequipou ${currentPiece.name}.`,
+          },
+        });
+      },
+
+      sellArmor: (armorId) => {
+        const { player, phase } = get();
+        if (!player || phase === 'battle') return;
+
+        const eq = player.equippedArmor || {};
+        if (
+          eq.helm?.id === armorId ||
+          eq.chest?.id === armorId ||
+          eq.boots?.id === armorId
+        ) {
+          return;
+        }
+
+        const rawTarget = (player.armorsOwned || []).find(
+          (a) => a.id === armorId
+        );
+        if (!rawTarget) return;
+
+        const target = resolveArmorData(rawTarget);
+        const price = target.sellPrice || 20;
+        const nextOwned = (player.armorsOwned || []).filter(
+          (a) => a.id !== armorId
+        );
+        const nextUnseen = (player.unseenArmors || []).filter(
+          (id) => id !== armorId
+        );
+
+        set({
+          player: {
+            ...player,
+            gold: (player.gold || 0) + price,
+            armorsOwned: nextOwned,
+            unseenArmors: nextUnseen,
+          },
+          lastOutcome: {
+            type: 'success',
+            text: `💰 Você vendeu ${target.name} por +${price} Ouro.`,
+          },
+        });
+      },
+
+      // === AÇÕES DA LOJA / MERCADOR DA GUILDA ===
+      buyShopPotion: (itemId) => {
+        const { player, phase } = get();
+        if (!player || phase === 'battle') return;
+        const item = ITEMS_CATALOG[itemId];
+        if (!item) return;
+
+        const reqLvl = item.minLevel || 1;
+        if (player.level < reqLvl) {
+          set({
+            lastOutcome: {
+              type: 'warning',
+              text: `🔒 ${item.name} só é liberada na loja a partir do Nível ${reqLvl}!`,
+            },
+          });
+          return;
+        }
+
+        if ((player.gold || 0) < item.price) {
+          set({
+            lastOutcome: {
+              type: 'warning',
+              text: `Ouro insuficiente para comprar ${item.name} (${item.price} Ouro necessários).`,
+            },
+          });
+          return;
+        }
+
+        set({
+          player: {
+            ...player,
+            gold: player.gold - item.price,
+            inventory: {
+              ...player.inventory,
+              [itemId]: (player.inventory[itemId] || 0) + 1,
+            },
+          },
+          lastOutcome: {
+            type: 'success',
+            text: `🧪 Comprou +1 ${item.name} (-${item.price} Ouro)!`,
+          },
+        });
+      },
+
+      sellPotion: (itemId) => {
+        const { player, phase } = get();
+        if (!player || phase === 'battle') return;
+        const qty = player.inventory[itemId] || 0;
+        if (qty <= 0) return;
+
+        const item = ITEMS_CATALOG[itemId];
+        if (!item) return;
+        const sellVal = Math.max(10, Math.round(item.price * 0.5));
+
+        set({
+          player: {
+            ...player,
+            gold: (player.gold || 0) + sellVal,
+            inventory: {
+              ...player.inventory,
+              [itemId]: qty - 1,
+            },
+          },
+          lastOutcome: {
+            type: 'success',
+            text: `💰 Vendeu 1x ${item.name} por +${sellVal} Ouro.`,
+          },
+        });
+      },
+
+      buyShopArmor: (armorId) => {
+        const { player, phase } = get();
+        if (!player || phase === 'battle') return;
+
+        const armor = ARMORS_CATALOG.find((a) => a.id === armorId);
+        if (!armor || !armor.buyPrice) return;
+
+        const reqLvl = armor.minLevel || 1;
+        if (player.level < reqLvl) {
+          set({
+            lastOutcome: {
+              type: 'warning',
+              text: `🔒 ${armor.name} só é liberada na loja a partir do Nível ${reqLvl}!`,
+            },
+          });
+          return;
+        }
+
+        const alreadyOwned = (player.armorsOwned || []).some(
+          (a) => a.id === armorId
+        );
+        if (alreadyOwned) {
+          set({
+            lastOutcome: {
+              type: 'info',
+              text: `Você já possui ${armor.name} no seu Inventário!`,
+            },
+          });
+          return;
+        }
+
+        if ((player.gold || 0) < armor.buyPrice) {
+          set({
+            lastOutcome: {
+              type: 'warning',
+              text: `Ouro insuficiente para comprar ${armor.name} (${armor.buyPrice} Ouro necessários).`,
+            },
+          });
+          return;
+        }
+
+        set({
+          player: {
+            ...player,
+            gold: player.gold - armor.buyPrice,
+            armorsOwned: [...(player.armorsOwned || []), armor],
+            unseenArmors: [...(player.unseenArmors || []), armor.id],
+          },
+          lastOutcome: {
+            type: 'success',
+            text: `🛡️ Comprou ${armor.name} (-${armor.buyPrice} Ouro)! Equipe no Inventário.`,
+          },
+        });
+      },
+
+      sellAllIncompatibleGear: () => {
+        const { player, phase } = get();
+        if (!player || phase === 'battle') return;
+
+        const classId = player.classInfo.id;
+        const eqWeaponId = player.weapon?.id;
+        const eqArmor = player.equippedArmor || {};
+
+        let totalGoldGained = 0;
+        let itemsSoldCount = 0;
+
+        const keptWeapons = (player.weaponsOwned || []).filter((rawW) => {
+          const w = resolveWeaponData(rawW);
+          const isStarter = STARTING_WEAPONS.some((sw) => sw.id === w.id);
+          if (w.id === eqWeaponId || isStarter) return true;
+          if (!isWeaponCompatible(w, classId)) {
+            totalGoldGained += w.sellPrice || 50;
+            itemsSoldCount += 1;
+            return false;
+          }
+          return true;
+        });
+
+        const keptArmors = (player.armorsOwned || []).filter((rawA) => {
+          const a = resolveArmorData(rawA);
+          const isEquipped =
+            eqArmor.helm?.id === a.id ||
+            eqArmor.chest?.id === a.id ||
+            eqArmor.boots?.id === a.id;
+          if (isEquipped) return true;
+          if (!isArmorCompatible(a, classId)) {
+            totalGoldGained += a.sellPrice || 20;
+            itemsSoldCount += 1;
+            return false;
+          }
+          return true;
+        });
+
+        if (itemsSoldCount === 0) {
+          set({
+            lastOutcome: {
+              type: 'info',
+              text: `Você não possui itens incompatíveis na mochila para vender.`,
+            },
+          });
+          return;
+        }
+
+        set({
+          player: {
+            ...player,
+            gold: (player.gold || 0) + totalGoldGained,
+            weaponsOwned: keptWeapons,
+            armorsOwned: keptArmors,
+          },
+          lastOutcome: {
+            type: 'success',
+            text: `💰 Vendeu ${itemsSoldCount} equipamento(s) de outras classes por +${totalGoldGained} Ouro!`,
           },
         });
       },
@@ -783,7 +1191,9 @@ export const useGameStore = create(
               `⭐ A Estrela: +2 ${mainStat.toUpperCase()} permanente!`
             );
           } else if (card.id === 'key') {
-            const wRes = grantWeaponToInventory(updatedPlayer);
+            const wRes = grantWeaponToInventory(updatedPlayer, {
+              isSpecialLoot: true,
+            });
             updatedPlayer = wRes.updatedPlayer;
             outcomeNotes.push(formatWeaponDropNote(wRes, '🗝️ A Chave'));
           } else if (card.id === 'gem') {
@@ -1050,7 +1460,9 @@ export const useGameStore = create(
         }
         if (conseq.grantDungeonHoard) {
           if (Math.random() < 0.55) {
-            const wRes = grantWeaponToInventory(updatedPlayer);
+            const wRes = grantWeaponToInventory(updatedPlayer, {
+              isSpecialLoot: true,
+            });
             updatedPlayer = wRes.updatedPlayer;
             outcomeNotes.push(
               formatWeaponDropNote(wRes, '🏆 Pilha de Tesouro')
@@ -1068,7 +1480,9 @@ export const useGameStore = create(
           conseq.grantRareWeapon ||
           (conseq.chanceRareWeapon && Math.random() < conseq.chanceRareWeapon)
         ) {
-          const wRes = grantWeaponToInventory(updatedPlayer);
+          const wRes = grantWeaponToInventory(updatedPlayer, {
+            isSpecialLoot: Boolean(conseq.grantRareWeapon),
+          });
           updatedPlayer = wRes.updatedPlayer;
           outcomeNotes.push(formatWeaponDropNote(wRes, '⚔️ Arma Mágica obtida'));
           outcomeType = 'success';
@@ -2217,14 +2631,37 @@ export const useGameStore = create(
           victoryNotes.push(`Relíquia saqueada: ${relRes.relic.name}!`);
         }
 
-        // Chance de Drop de Arma Mágica/Rara direto no Inventário!
+        // Chance balanceada de Drop de Armadura (Elmo, Peitoral ou Botas) por Monstros!
+        const armorDropChance = defeatedEnemy.isBoss
+          ? 0.5
+          : ndVal >= 4
+          ? 0.18
+          : ndVal >= 1
+          ? 0.12
+          : 0.07;
+        if (Math.random() < armorDropChance) {
+          const aRes = grantArmorToInventory(updatedPlayer, {
+            ndValue: ndVal,
+            isBoss: Boolean(defeatedEnemy.isBoss),
+          });
+          updatedPlayer = aRes.updatedPlayer;
+          victoryNotes.push(formatArmorDropNote(aRes, '🛡️ Drop de Armadura'));
+        }
+
+        // Chance balanceada de Drop de Arma Mágica (escalada por ND e nível)
+        const ndVal = defeatedEnemy.ndValue || 0.25;
         const weaponDropChance = defeatedEnemy.isBoss
-          ? 0.8
-          : (defeatedEnemy.ndValue || 0) >= 1
-          ? 0.25
-          : 0.15;
+          ? 0.45
+          : ndVal >= 4
+          ? 0.15
+          : ndVal >= 1
+          ? 0.1
+          : 0.05;
         if (Math.random() < weaponDropChance) {
-          const wRes = grantWeaponToInventory(updatedPlayer);
+          const wRes = grantWeaponToInventory(updatedPlayer, {
+            ndValue: ndVal,
+            isBoss: Boolean(defeatedEnemy.isBoss),
+          });
           updatedPlayer = wRes.updatedPlayer;
           victoryNotes.push(formatWeaponDropNote(wRes, '⚔️ Drop de Arma'));
         }
@@ -2417,20 +2854,33 @@ export const useGameStore = create(
 
       openSkillTreeModal: () => {
         const currentPhase = get().phase;
-        if (currentPhase === 'story' || currentPhase === 'inventory') {
+        if (['story', 'inventory', 'shop'].includes(currentPhase)) {
           set({ phase: 'levelup' });
         }
       },
 
       openInventoryModal: () => {
         const currentPhase = get().phase;
-        if (currentPhase === 'story' || currentPhase === 'levelup') {
+        if (['story', 'levelup', 'shop'].includes(currentPhase)) {
           set({ phase: 'inventory' });
         }
       },
 
       closeInventoryModal: () => {
         if (get().phase === 'inventory') {
+          set({ phase: 'story' });
+        }
+      },
+
+      openShopModal: () => {
+        const currentPhase = get().phase;
+        if (['story', 'inventory', 'levelup'].includes(currentPhase)) {
+          set({ phase: 'shop' });
+        }
+      },
+
+      closeShopModal: () => {
+        if (get().phase === 'shop') {
           set({ phase: 'story' });
         }
       },

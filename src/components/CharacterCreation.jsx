@@ -37,9 +37,9 @@ export default function CharacterCreation() {
   const [selectedWeaponId, setSelectedWeaponId] = useState(
     CLASSES[0].recommendedWeapon
   );
-  const [selectedSkills, setSelectedSkills] = useState(
-    [CLASSES[0].recommendedSkills[0]]
-  );
+  const [selectedSkills, setSelectedSkills] = useState([
+    CLASSES[0].recommendedSkills[0],
+  ]);
 
   const currentClass =
     CLASSES.find((c) => c.id === selectedClassId) || CLASSES[0];
@@ -47,26 +47,22 @@ export default function CharacterCreation() {
     STARTING_WEAPONS.find((w) => w.id === selectedWeaponId) ||
     STARTING_WEAPONS[0];
 
-  // Armas disponíveis para a classe selecionada (2 armas por classe)
   const availableWeapons = STARTING_WEAPONS.filter(
     (w) => w.classId === selectedClassId
   );
 
-  // Habilidades de combate da classe
-  const availableSkills = SKILLS.filter((sk) => {
-    return sk.classId === selectedClassId;
-  });
+  const availableSkills = SKILLS.filter(
+    (sk) => sk.classId === selectedClassId
+  );
 
   const handleSelectClass = (cls) => {
     setSelectedClassId(cls.id);
     setSelectedWeaponId(cls.recommendedWeapon);
-    // Para a nova classe, seleciona a primeira habilidade recomendada
     setSelectedSkills([cls.recommendedSkills[0]]);
   };
 
   const handleSelectWeapon = (weaponId) => {
     setSelectedWeaponId(weaponId);
-    // Seleciona a primeira habilidade compatível com a arma escolhida
     const compatibleSkill = SKILLS.find(
       (s) => s.classId === selectedClassId && s.requiresWeapon === weaponId
     );
@@ -77,8 +73,10 @@ export default function CharacterCreation() {
 
   const toggleSkill = (skillId) => {
     const targetSkill = SKILLS.find((s) => s.id === skillId);
-    // Não permite selecionar se estiver bloqueada para a arma atual
-    if (targetSkill?.requiresWeapon && selectedWeaponId !== targetSkill.requiresWeapon) {
+    if (
+      targetSkill?.requiresWeapon &&
+      selectedWeaponId !== targetSkill.requiresWeapon
+    ) {
       return;
     }
     setSelectedSkills([skillId]);
@@ -104,27 +102,35 @@ export default function CharacterCreation() {
   const canStart = name.trim().length > 0 && selectedSkills.length === 1;
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-8 animate-fade-in">
-      {/* Cabeçalho */}
-      <div className="text-center mb-6 sm:mb-8">
-        <span className="inline-block px-3 py-1 rounded-full text-[10px] sm:text-xs font-semibold uppercase tracking-widest bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-2 sm:mb-3">
-          RPG Interativo em JavaScript
-        </span>
-        <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold text-stone-100 tracking-wide">
+    <div className="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-10 animate-fade-in">
+      {/* Brasão & Estandarte Inicial */}
+      <div className="text-center mb-7 sm:mb-10">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-sm font-rpg text-[10px] sm:text-xs font-bold uppercase tracking-widest bg-[#251a10] text-amber-400 border border-amber-600/45 mb-3 shadow-inner">
+          <span>✦</span>
+          <span>RPG Roguelike</span>
+          <span>✦</span>
+        </div>
+        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-[#f6ead7] tracking-wide">
           Crônicas de <span className="text-amber-400">Eldoria</span>
         </h1>
-        <p className="text-stone-400 mt-2 max-w-2xl mx-auto text-xs sm:text-sm md:text-base px-2">
-          Forje seu herói escolhendo sua classe, arma inicial e uma habilidade de combate. Cada decisão moldará sua história — e cada estrada esconde batalhas inesperadas.
+        <div className="flex items-center justify-center gap-3 max-w-xs mx-auto my-3">
+          <div className="h-px flex-1 bg-gradient-to-r from-transparent to-amber-600/60" />
+          <span className="text-amber-500 text-xs">⚔</span>
+          <div className="h-px flex-1 bg-gradient-to-l from-transparent to-amber-600/60" />
+        </div>
+        <p className="text-[#cbb697] max-w-2xl mx-auto text-sm sm:text-base md:text-lg italic px-2">
+          Forje seu juramento escolhendo sua linhagem marcial, armamento inicial
+          e técnica de combate antes de adentrar as terras sob o Eclipse.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
-        {/* Coluna Esquerda / Principal: Escolhas */}
-        <div className="lg:col-span-2 space-y-4 sm:space-y-6">
+        {/* Coluna Principal: Escolhas */}
+        <div className="lg:col-span-2 space-y-5 sm:space-y-6">
           {/* 1. Nome do Personagem */}
-          <section className="bg-stone-900/80 border border-stone-800 rounded-xl p-4 sm:p-5 shadow-lg">
-            <label className="block text-xs uppercase tracking-wider text-amber-400 font-semibold mb-2">
-              1. Nome do Personagem
+          <section className="medieval-panel p-4 sm:p-5">
+            <label className="block font-rpg text-xs uppercase tracking-wider text-amber-400 font-bold mb-2.5">
+              I. Nome de Batismo
             </label>
             <div className="flex gap-2">
               <input
@@ -132,13 +138,13 @@ export default function CharacterCreation() {
                 value={name}
                 maxLength={32}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Digite o nome do seu herói..."
-                className="flex-1 bg-stone-950 border border-stone-700 focus:border-amber-500 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base text-stone-100 outline-none transition"
+                placeholder="Inscreva o nome do seu herói..."
+                className="flex-1 bg-[#110c08] border border-[#6e4f2a] focus:border-amber-400 rounded-sm px-3.5 sm:px-4 py-2 sm:py-2.5 text-base sm:text-lg text-[#f5e8d3] outline-none shadow-inner transition"
               />
               <button
                 type="button"
                 onClick={randomizeName}
-                className="px-3 sm:px-3.5 py-2 sm:py-2.5 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-lg border border-stone-700 flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm transition shrink-0"
+                className="px-3.5 py-2 medieval-btn flex items-center gap-1.5 text-xs shrink-0"
                 title="Sortear nome"
               >
                 <Dices className="w-4 h-4 text-amber-400" />
@@ -148,17 +154,17 @@ export default function CharacterCreation() {
           </section>
 
           {/* 2. Escolha da Classe */}
-          <section className="bg-stone-900/80 border border-stone-800 rounded-xl p-4 sm:p-5 shadow-lg">
-            <div className="flex flex-wrap items-center justify-between gap-1 mb-3">
-              <h2 className="text-xs sm:text-sm uppercase tracking-wider text-amber-400 font-semibold font-sans">
-                2. Escolha sua Classe
+          <section className="medieval-panel p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-1 mb-3.5 pb-2 border-b border-[#6e4f2a]/40">
+              <h2 className="font-rpg text-xs sm:text-sm uppercase tracking-wider text-amber-400 font-bold">
+                II. Ordem &amp; Vocação
               </h2>
-              <span className="text-[11px] text-stone-400">
-                Define atributos e passiva
+              <span className="text-xs text-[#baa282] italic">
+                Define atributos de sangue e dom passivo
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {CLASSES.map((cls) => {
                 const IconComp = CLASS_ICONS[cls.icon] || Shield;
                 const isSelected = cls.id === selectedClassId;
@@ -168,28 +174,28 @@ export default function CharacterCreation() {
                     key={cls.id}
                     type="button"
                     onClick={() => handleSelectClass(cls)}
-                    className={`text-left p-3.5 sm:p-4 rounded-xl border transition-all active:scale-[0.99] ${
+                    className={`text-left p-4 rounded-sm border transition-all ${
                       isSelected
-                        ? 'bg-amber-500/10 border-amber-500 shadow-md shadow-amber-950/30'
-                        : 'bg-stone-950/60 border-stone-800 hover:border-stone-600'
+                        ? 'bg-gradient-to-b from-[#332314] to-[#21160c] border-amber-400 shadow-lg ring-1 ring-amber-500/30'
+                        : 'medieval-subpanel hover:border-[#9e7340]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <div
-                          className={`p-2 rounded-lg shrink-0 ${
+                          className={`p-2 rounded-sm border shrink-0 ${
                             isSelected
-                              ? 'bg-amber-500/20 text-amber-300'
-                              : 'bg-stone-800 text-stone-400'
+                              ? 'bg-[#3f2b16] border-amber-500/60 text-amber-300'
+                              : 'bg-[#1d140c] border-[#573e21] text-[#b59d7d]'
                           }`}
                         >
                           <IconComp className="w-4 sm:w-5 h-4 sm:h-5" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-stone-100 text-sm sm:text-base leading-snug">
+                          <h3 className="font-rpg font-bold text-[#f5e8d3] text-sm sm:text-base leading-snug">
                             {cls.name}
                           </h3>
-                          <p className="text-[11px] sm:text-xs text-amber-400/90 line-clamp-1">
+                          <p className="text-xs text-amber-400/90 italic line-clamp-1">
                             {cls.tagline}
                           </p>
                         </div>
@@ -198,13 +204,13 @@ export default function CharacterCreation() {
                         <CheckCircle2 className="w-4 sm:w-5 h-4 sm:h-5 text-amber-400 shrink-0 mt-0.5" />
                       )}
                     </div>
-                    <p className="text-[11px] sm:text-xs text-stone-400 mt-2 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#cbb799] mt-2 leading-relaxed">
                       {cls.description}
                     </p>
-                    <div className="mt-2.5 pt-2 border-t border-stone-800/80 text-[11px] text-stone-300">
-                      <span className="text-amber-300 font-medium">
-                        Passiva:
-                      </span>{' '}
+                    <div className="mt-2.5 pt-2 border-t border-[#5c4122]/50 text-xs text-[#e2d2b9]">
+                      <span className="font-rpg text-amber-300 font-bold text-[10px] uppercase">
+                        Dom:{' '}
+                      </span>
                       {cls.passive.description}
                     </div>
                   </button>
@@ -214,20 +220,19 @@ export default function CharacterCreation() {
           </section>
 
           {/* 3. Escolha da Arma Inicial */}
-          <section className="bg-stone-900/80 border border-stone-800 rounded-xl p-4 sm:p-5 shadow-lg">
-            <div className="flex flex-wrap items-center justify-between gap-1 mb-3">
-              <h2 className="text-xs sm:text-sm uppercase tracking-wider text-amber-400 font-semibold font-sans">
-                3. Arma Inicial
+          <section className="medieval-panel p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-1 mb-3.5 pb-2 border-b border-[#6e4f2a]/40">
+              <h2 className="font-rpg text-xs sm:text-sm uppercase tracking-wider text-amber-400 font-bold">
+                III. Armamento de Juramento
               </h2>
-              <span className="text-[11px] text-stone-400">
-                2 armas disponíveis para {currentClass.name}
+              <span className="text-xs text-[#baa282] italic">
+                Define sua especialização inicial
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {availableWeapons.map((wpn) => {
                 const isSelected = wpn.id === selectedWeaponId;
-                const isRec = wpn.id === currentClass.recommendedWeapon;
                 const scaleLabels = {
                   str: 'Força',
                   int: 'Inteligência',
@@ -239,36 +244,36 @@ export default function CharacterCreation() {
                     key={wpn.id}
                     type="button"
                     onClick={() => handleSelectWeapon(wpn.id)}
-                    className={`text-left p-3 sm:p-3.5 rounded-xl border transition-all active:scale-[0.99] ${
+                    className={`text-left p-3.5 sm:p-4 rounded-sm border transition-all ${
                       isSelected
-                        ? 'bg-amber-500/10 border-amber-500 shadow-md shadow-amber-950/20'
-                        : 'bg-stone-950/60 border-stone-800 hover:border-stone-600'
+                        ? 'bg-gradient-to-b from-[#332314] to-[#21160c] border-amber-400 shadow-lg ring-1 ring-amber-500/30'
+                        : 'medieval-subpanel hover:border-[#9e7340]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-stone-100 text-sm">
+                      <span className="font-rpg font-bold text-[#f5e8d3] text-sm">
                         {wpn.name}
                       </span>
-                      <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">
-                        {wpn.subClass || (isRec ? 'Padrão' : '')}
+                      <span className="font-rpg text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-sm bg-[#2f2010] text-amber-300 border border-amber-600/45 font-bold">
+                        {wpn.subClass}
                       </span>
                     </div>
-                    <div className="text-[11px] text-stone-400 mt-0.5">
-                      Tipo: {wpn.type} • Escala com{' '}
-                      <strong className="text-stone-200">
+                    <div className="text-xs text-[#baa282] italic mt-0.5">
+                      {wpn.type} • Escala com{' '}
+                      <strong className="text-[#f0dfc6] not-italic">
                         {scaleLabels[wpn.scalingStat]}
                       </strong>
                     </div>
-                    <p className="text-xs text-stone-400 mt-1">
+                    <p className="text-xs sm:text-sm text-[#cbb799] mt-1.5 leading-snug">
                       {wpn.description}
                     </p>
-                    <div className="flex flex-wrap gap-1.5 mt-2">
+                    <div className="flex flex-wrap gap-1.5 mt-2.5">
                       {Object.entries(wpn.bonuses)
                         .filter(([, val]) => val > 0)
                         .map(([k, val]) => (
                           <span
                             key={k}
-                            className="text-[10px] sm:text-[11px] px-2 py-0.5 rounded bg-stone-800 text-emerald-300 font-medium"
+                            className="font-rpg text-[10px] px-2 py-0.5 rounded-sm bg-[#1f160d] border border-[#5d4223] text-emerald-300 font-bold"
                           >
                             +{val} {k.toUpperCase()}
                           </span>
@@ -281,21 +286,25 @@ export default function CharacterCreation() {
           </section>
 
           {/* 4. Habilidades Iniciais */}
-          <section className="bg-stone-900/80 border border-stone-800 rounded-xl p-4 sm:p-5 shadow-lg">
-            <div className="flex flex-wrap items-center justify-between gap-1 mb-3">
-              <h2 className="text-xs sm:text-sm uppercase tracking-wider text-amber-400 font-semibold font-sans">
-                4. Habilidade Inicial
+          <section className="medieval-panel p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-1 mb-3.5 pb-2 border-b border-[#6e4f2a]/40">
+              <h2 className="font-rpg text-xs sm:text-sm uppercase tracking-wider text-amber-400 font-bold">
+                IV. Arte Marcial ou Arcana
               </h2>
-              <span className="text-[11px] text-stone-400">
-                Habilidades vinculadas à sua arma
+              <span className="text-xs text-[#baa282] italic">
+                Técnicas vinculadas à arma empunhada
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {availableSkills.map((sk) => {
                 const isSelected = selectedSkills.includes(sk.id);
-                const reqWeapon = STARTING_WEAPONS.find((w) => w.id === sk.requiresWeapon);
-                const isWeaponBlocked = Boolean(sk.requiresWeapon && selectedWeaponId !== sk.requiresWeapon);
+                const reqWeapon = STARTING_WEAPONS.find(
+                  (w) => w.id === sk.requiresWeapon
+                );
+                const isWeaponBlocked = Boolean(
+                  sk.requiresWeapon && selectedWeaponId !== sk.requiresWeapon
+                );
 
                 return (
                   <button
@@ -303,32 +312,48 @@ export default function CharacterCreation() {
                     type="button"
                     disabled={isWeaponBlocked}
                     onClick={() => toggleSkill(sk.id)}
-                    className={`text-left p-3 sm:p-3.5 rounded-xl border transition-all ${
+                    className={`text-left p-3.5 sm:p-4 rounded-sm border transition-all ${
                       isWeaponBlocked
-                        ? 'opacity-35 cursor-not-allowed bg-stone-950/40 border-stone-900 text-stone-500'
+                        ? 'opacity-35 cursor-not-allowed bg-[#110c08] border-[#362615] text-[#7a6852]'
                         : isSelected
-                        ? 'bg-purple-500/15 border-purple-400 active:scale-[0.99] shadow-md shadow-purple-950/20'
-                        : 'bg-stone-950/60 border-stone-800 hover:border-stone-600 active:scale-[0.99]'
+                        ? 'bg-gradient-to-b from-[#2f2014] to-[#1e140c] border-amber-400 shadow-lg ring-1 ring-amber-400/30'
+                        : 'medieval-subpanel hover:border-[#9e7340]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`font-semibold text-sm flex items-center gap-1.5 ${isWeaponBlocked ? 'text-stone-500' : 'text-stone-100'}`}>
-                        <Zap className={`w-3.5 h-3.5 ${isWeaponBlocked ? 'text-stone-600' : 'text-purple-400'}`} />
+                      <span
+                        className={`font-rpg font-bold text-sm flex items-center gap-1.5 ${
+                          isWeaponBlocked ? 'text-[#87745c]' : 'text-[#f5e8d3]'
+                        }`}
+                      >
+                        <Zap
+                          className={`w-3.5 h-3.5 ${
+                            isWeaponBlocked
+                              ? 'text-[#635340]'
+                              : 'text-amber-400'
+                          }`}
+                        />
                         {sk.name}
                       </span>
-                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded border ${
-                        isWeaponBlocked
-                          ? 'bg-stone-900 border-stone-800 text-stone-600'
-                          : 'bg-blue-500/15 text-blue-300 border-blue-500/20'
-                      }`}>
+                      <span
+                        className={`font-rpg text-[10px] font-bold px-2 py-0.5 rounded-sm border ${
+                          isWeaponBlocked
+                            ? 'bg-[#140e09] border-[#382817] text-[#6e5d48]'
+                            : 'bg-sky-950/60 text-sky-300 border-sky-700/40'
+                        }`}
+                      >
                         {sk.cost} MP
                       </span>
                     </div>
-                    <p className={`text-xs mt-1 leading-relaxed ${isWeaponBlocked ? 'text-stone-600' : 'text-stone-400'}`}>
+                    <p
+                      className={`text-xs sm:text-sm mt-1.5 leading-relaxed ${
+                        isWeaponBlocked ? 'text-[#75644e]' : 'text-[#cbb799]'
+                      }`}
+                    >
                       {sk.description}
                     </p>
                     {isWeaponBlocked && (
-                      <div className="mt-1.5 text-[10px] font-semibold text-amber-500/80 uppercase tracking-wider">
+                      <div className="mt-1.5 font-rpg text-[10px] font-bold text-amber-500/80 uppercase tracking-wider">
                         🔒 Requer {reqWeapon?.name || 'outra arma'}
                       </div>
                     )}
@@ -339,79 +364,83 @@ export default function CharacterCreation() {
           </section>
         </div>
 
-        {/* Coluna Direita: Resumo da Ficha e Botão Iniciar */}
+        {/* Coluna Direita: Pergaminho de Ficha e Botão Iniciar */}
         <div className="lg:col-span-1">
-          <div className="lg:sticky lg:top-6 bg-stone-900/95 border border-amber-500/30 rounded-xl p-4 sm:p-6 shadow-xl space-y-4 sm:space-y-5">
-            <div>
-              <span className="text-[11px] uppercase tracking-widest text-amber-400 font-semibold">
-                Ficha do Herói
+          <div className="lg:sticky lg:top-6 medieval-parchment p-5 sm:p-6 space-y-5">
+            <div className="pb-3 border-b border-[#78562b]/45">
+              <span className="font-rpg text-[10px] uppercase tracking-widest text-amber-400 font-bold">
+                ✦ Registro da Guilda
               </span>
-              <h2 className="text-xl sm:text-2xl font-bold text-stone-100 mt-0.5 truncate">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#f6ead7] mt-0.5 truncate">
                 {name || 'Sem Nome'}
               </h2>
-              <p className="text-xs sm:text-sm text-stone-400">
-                {currentClass.name} • Nível 1
+              <p className="font-rpg text-xs text-amber-300/90 mt-0.5">
+                {currentWeapon.subClass} ({currentClass.name}) • Nível 1
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-stone-800">
-              <div className="bg-red-950/30 border border-red-900/40 rounded-lg p-2 sm:p-2.5">
-                <div className="text-[10px] sm:text-[11px] text-red-300 uppercase">Vida Máx</div>
-                <div className="text-base sm:text-lg font-bold text-red-200">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="bg-[#281210] border border-red-800/50 rounded-sm p-2.5 shadow-inner">
+                <div className="font-rpg text-[10px] text-red-300 uppercase">
+                  Sangue Máx
+                </div>
+                <div className="text-lg font-bold text-red-200">
                   {previewStats.hp} HP
                 </div>
               </div>
-              <div className="bg-blue-950/30 border border-blue-900/40 rounded-lg p-2 sm:p-2.5">
-                <div className="text-[10px] sm:text-[11px] text-blue-300 uppercase">Mana Máx</div>
-                <div className="text-base sm:text-lg font-bold text-blue-200">
+              <div className="bg-[#101c2e] border border-sky-800/50 rounded-sm p-2.5 shadow-inner">
+                <div className="font-rpg text-[10px] text-sky-300 uppercase">
+                  Éter Máx
+                </div>
+                <div className="text-lg font-bold text-sky-200">
                   {previewStats.mp} MP
                 </div>
               </div>
             </div>
 
-            <div className="space-y-1.5 text-xs sm:text-sm">
-              <div className="flex justify-between py-1 border-b border-stone-800/70">
-                <span className="text-stone-400">Força (FOR)</span>
-                <span className="font-semibold text-stone-100">
+            <div className="space-y-1.5 text-sm">
+              <div className="flex justify-between py-1 border-b border-[#6e4f2a]/35">
+                <span className="text-[#c5af90]">Força (FOR)</span>
+                <span className="font-bold text-[#f5e8d3]">
                   {previewStats.str}
                 </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-stone-800/70">
-                <span className="text-stone-400">Inteligência (INT)</span>
-                <span className="font-semibold text-stone-100">
+              <div className="flex justify-between py-1 border-b border-[#6e4f2a]/35">
+                <span className="text-[#c5af90]">Inteligência (INT)</span>
+                <span className="font-bold text-[#f5e8d3]">
                   {previewStats.int}
                 </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-stone-800/70">
-                <span className="text-stone-400">Destreza (DES)</span>
-                <span className="font-semibold text-stone-100">
+              <div className="flex justify-between py-1 border-b border-[#6e4f2a]/35">
+                <span className="text-[#c5af90]">Destreza (DES)</span>
+                <span className="font-bold text-[#f5e8d3]">
                   {previewStats.dex}
                 </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-stone-800/70">
-                <span className="text-stone-400">Defesa (DEF)</span>
-                <span className="font-semibold text-stone-100">
+              <div className="flex justify-between py-1 border-b border-[#6e4f2a]/35">
+                <span className="text-[#c5af90]">Defesa (DEF)</span>
+                <span className="font-bold text-[#f5e8d3]">
                   {previewStats.def}
                 </span>
               </div>
               <div className="flex justify-between py-1">
-                <span className="text-stone-400">Chance Crítica</span>
-                <span className="font-semibold text-amber-300">
+                <span className="text-[#c5af90]">Chance Crítica</span>
+                <span className="font-bold text-amber-300">
                   {previewStats.crit}%
                 </span>
               </div>
             </div>
 
-            <div className="pt-2.5 border-t border-stone-800 space-y-1.5 text-xs">
+            <div className="pt-2.5 border-t border-[#78562b]/45 space-y-1 text-sm">
               <div className="truncate">
-                <span className="text-stone-400">Arma: </span>
-                <span className="text-stone-200 font-medium">
+                <span className="text-[#baa282]">Armamento: </span>
+                <span className="text-[#f5e8d3] font-bold">
                   {currentWeapon.name}
                 </span>
               </div>
               <div className="truncate">
-                <span className="text-stone-400">Habilidade: </span>
-                <span className="text-purple-300 font-medium">
+                <span className="text-[#baa282]">Técnica: </span>
+                <span className="text-amber-300 font-bold">
                   {selectedSkills
                     .map((id) => SKILLS.find((s) => s.id === id)?.name)
                     .filter(Boolean)
@@ -431,9 +460,9 @@ export default function CharacterCreation() {
                   skillIds: selectedSkills,
                 })
               }
-              className="w-full py-3 sm:py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed text-stone-950 font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-amber-950/50 transition"
+              className="w-full py-3.5 px-4 medieval-btn-primary disabled:opacity-40 disabled:cursor-not-allowed font-bold text-sm sm:text-base flex items-center justify-center gap-2"
             >
-              <span>Iniciar Jornada</span>
+              <span>Selar Juramento &amp; Partir</span>
               <ChevronRight className="w-5 h-5" />
             </button>
           </div>
