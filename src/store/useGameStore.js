@@ -15,7 +15,6 @@ import {
   DECK_OF_MANY_THINGS,
   DUNGEON_THEMES,
   MAGIC_RELICS,
-  MAX_ATTUNED_RELICS,
   RARITY_CONFIG,
   SUPERNATURAL_BLESSINGS,
   pickRandomBlessing,
@@ -29,6 +28,15 @@ import {
   pickRandomArmorDrop,
   resolveArmorData,
 } from '../data/armorData';
+import {
+  DEFAULT_LEGACY_STATE,
+  LEGACY_UPGRADES,
+  calculateLegacyReward,
+  getLegacyStartingBonuses,
+  getLegacyUpgradeRank,
+  getMaxAttunedRelicsForLegacy,
+  getShopDiscountedPrice,
+} from '../data/legacyData';
 import { spawnEnemy } from '../data/enemiesData';
 import {
   REGIONS,
@@ -121,7 +129,7 @@ function computeEffectiveStats(player) {
   const defBonus = shieldBuff ? shieldBuff.defBonus : 0;
   const atkBuff = player.buffs?.find((bf) => bf.type === 'atk_buff');
   const atkBonus = atkBuff ? atkBuff.atkBonus : 0;
-  const curseDefPenalty = player.curses?.includes('euryale') ? 2 : 0;
+  const curseDefPenalty = player.curses?.includes('euryale') ? 1 : 0;
 
   return {
     maxHp: player.baseStats.maxHp + (b.maxHp || 0) + gearBonuses.maxHp,
@@ -164,26 +172,29 @@ export function getEffectiveSkillCost(player, skill) {
   if (!skill) return 0;
   const rank = getSkillRank(player, skill.id) || 1;
   let cost = skill.cost;
-  if (skill.id === 'summon_skeleton' && rank >= 2) cost = 10;
-  if (skill.id === 'circular_slash' && rank >= 2) cost = 12;
+  if (skill.id === 'summon_skeleton' && rank >= 2) cost = 3;
+  if (skill.id === 'circular_slash' && rank >= 2) cost = 3;
 
-  const mpReduction = player?.weapon?.magicPassive?.mpCostReduction || 0;
-  return Math.max(4, cost - mpReduction);
+  const mpReduction =
+    resolveWeaponData(player?.weapon)?.magicPassive?.mpCostReduction || 0;
+  return Math.max(1, cost - mpReduction);
 }
 
 export function getSummonStats(player) {
   const rank = getSkillRank(player, 'summon_skeleton') || 1;
   const boneMasteryRank = player?.treeRanks?.passive_bone_mastery || 0;
-  const weaponMinionBonus = player?.weapon?.magicPassive?.bonusMinionDmg || 0;
+  const boneBonus = boneMasteryRank >= 2 ? 1 : 0;
+  const weaponMinionBonus =
+    resolveWeaponData(player?.weapon)?.magicPassive?.bonusMinionDmg || 0;
 
   const maxMinions = rank >= 3 ? 4 : 3;
-  const baseMin = rank >= 3 ? 3 : rank >= 2 ? 2 : 1;
-  const baseMax = rank >= 3 ? 5 : rank >= 2 ? 4 : 3;
+  const baseMin = rank >= 2 ? 2 : 1;
+  const baseMax = rank >= 3 ? 4 : 3;
 
   return {
     maxMinions,
-    minDmg: baseMin + boneMasteryRank + weaponMinionBonus,
-    maxDmg: baseMax + boneMasteryRank + weaponMinionBonus,
+    minDmg: baseMin + boneBonus + weaponMinionBonus,
+    maxDmg: baseMax + boneBonus + weaponMinionBonus,
   };
 }
 
@@ -299,7 +310,7 @@ function formatArmorDropNote(res, prefix = '🛡️ Armadura saqueada') {
   }`;
 }
 
-function grantRelicToPlayer(player) {
+function grantRelicToPlayer(player, maxSlots = 3) {
   const relicsOwned = [...(player.relicsOwned || [])];
   const attunedRelics = [...(player.attunedRelics || [])];
   const relic = pickRandomMagicRelic(relicsOwned.map((r) => r.id));
@@ -310,10 +321,7 @@ function grantRelicToPlayer(player) {
   }
 
   let autoAttuned = false;
-  if (
-    !attunedRelics.includes(relic.id) &&
-    attunedRelics.length < MAX_ATTUNED_RELICS
-  ) {
+  if (!attunedRelics.includes(relic.id) && attunedRelics.length < maxSlots) {
     attunedRelics.push(relic.id);
     autoAttuned = true;
   }
@@ -334,27 +342,28 @@ function applyStartOfBattleEffects(player, baseLogs) {
   let initialMinions = 0;
   const logs = [...baseLogs];
   const ranks = player.treeRanks || {};
-  const wPassive = player.weapon?.magicPassive || {};
+  const resolvedWpn = resolveWeaponData(player.weapon) || player.weapon;
+  const wPassive = resolvedWpn?.magicPassive || {};
 
   if (ranks.keystone_fortress > 0) {
-    updatedPlayer.shield += 18;
-    updatedPlayer.buffs.push({ type: 'shield', duration: 3, defBonus: 4 });
-    logs.push('🛡️ Fortaleza Inabalável: +18 de Escudo inicial!');
+    updatedPlayer.shield += 5;
+    updatedPlayer.buffs.push({ type: 'shield', duration: 3, defBonus: 1 });
+    logs.push('🛡️ Fortaleza Inabalável: +5 de Escudo inicial!');
   }
 
   if (ranks.keystone_dawn_aegis > 0) {
-    updatedPlayer.shield += 16;
-    updatedPlayer.buffs.push({ type: 'shield', duration: 3, defBonus: 4 });
-    logs.push('✨ Égide da Aurora: +16 de Escudo Sagrado inicial!');
+    updatedPlayer.shield += 5;
+    updatedPlayer.buffs.push({ type: 'shield', duration: 3, defBonus: 1 });
+    logs.push('✨ Senhor do Perjuro: +5 de Escudo Profano inicial!');
   }
 
   if (wPassive.battleStartShield) {
     updatedPlayer.shield += wPassive.battleStartShield;
     if (!updatedPlayer.buffs.some((b) => b.type === 'shield')) {
-      updatedPlayer.buffs.push({ type: 'shield', duration: 3, defBonus: 2 });
+      updatedPlayer.buffs.push({ type: 'shield', duration: 3, defBonus: 1 });
     }
     logs.push(
-      `⚔️ ${player.weapon.name}: +${wPassive.battleStartShield} de Escudo Sagrado!`
+      `⚔️ ${resolvedWpn.name}: +${wPassive.battleStartShield} de Escudo!`
     );
   }
 
@@ -362,14 +371,14 @@ function applyStartOfBattleEffects(player, baseLogs) {
     if (bl.battleStartShield) {
       updatedPlayer.shield += bl.battleStartShield;
       if (!updatedPlayer.buffs.some((b) => b.type === 'shield')) {
-        updatedPlayer.buffs.push({ type: 'shield', duration: 3, defBonus: 2 });
+        updatedPlayer.buffs.push({ type: 'shield', duration: 3, defBonus: 1 });
       }
       logs.push(`🌟 ${bl.name}: +${bl.battleStartShield} de Escudo Divino!`);
     }
   });
 
   const isNecroWeapon =
-    player.weapon?.id === 'necro_grimoire' || player.weapon?.allowsNecromancy;
+    resolvedWpn?.id === 'necro_grimoire' || resolvedWpn?.allowsNecromancy;
 
   if (ranks.keystone_lord_of_dead > 0 && isNecroWeapon) {
     initialMinions += 1;
@@ -379,7 +388,7 @@ function applyStartOfBattleEffects(player, baseLogs) {
   if (wPassive.freeStartMinion) {
     initialMinions += wPassive.freeStartMinion;
     logs.push(
-      `📖 ${player.weapon.name}: +${wPassive.freeStartMinion} Esqueleto conjurado no início da luta!`
+      `📖 ${resolvedWpn.name}: +${wPassive.freeStartMinion} Esqueleto conjurado no início da luta!`
     );
   }
 
@@ -404,14 +413,24 @@ function processPendingLevelUps(player) {
     updated.skillPoints += 1;
     levelsGained += 1;
 
+    const resolvedWpn = resolveWeaponData(updated.weapon) || updated.weapon;
+    const mainStat = resolvedWpn?.scalingStat || 'str';
+    const isEvenLevel = updated.level % 2 === 0;
+
     updated.baseStats = {
       ...updated.baseStats,
-      maxHp: updated.baseStats.maxHp + 14,
-      maxMp: updated.baseStats.maxMp + 8,
-      str: updated.baseStats.str + 1,
-      int: updated.baseStats.int + 1,
-      dex: updated.baseStats.dex + 1,
-      def: updated.baseStats.def + 1,
+      maxHp: updated.baseStats.maxHp + 4,
+      maxMp: updated.baseStats.maxMp + 2,
+      str:
+        updated.baseStats.str +
+        (mainStat === 'str' || isEvenLevel ? 1 : 0),
+      int:
+        updated.baseStats.int +
+        (mainStat === 'int' || isEvenLevel ? 1 : 0),
+      dex:
+        updated.baseStats.dex +
+        (mainStat === 'dex' || isEvenLevel ? 1 : 0),
+      def: updated.baseStats.def + (isEvenLevel ? 1 : 0),
     };
   }
 
@@ -424,10 +443,89 @@ function processPendingLevelUps(player) {
   return { updatedPlayer: updated, levelsGained };
 }
 
+function buildUpdatedLegacyAfterRun({
+  legacy,
+  player,
+  statsSummary,
+  status, // 'victory' | 'fallen' | 'retired'
+  causeText = '',
+  alreadyClaimedPoints = 0,
+}) {
+  const curLegacy = {
+    ...DEFAULT_LEGACY_STATE,
+    ...(legacy || {}),
+    upgrades: { ...(legacy?.upgrades || {}) },
+    hallOfLegends: [...(legacy?.hallOfLegends || [])],
+  };
+
+  if (!player) return { nextLegacy: curLegacy, earnedNow: 0 };
+
+  const isVictory = status === 'victory' || Boolean(player.defeatedMalakor);
+  const totalRewardForRun = calculateLegacyReward({
+    level: player.level || 1,
+    battlesWon: statsSummary?.battlesWon || 0,
+    choicesMade: statsSummary?.choicesMade || 0,
+    isVictory,
+  });
+
+  const earnedNow = Math.max(0, totalRewardForRun - alreadyClaimedPoints);
+  if (totalRewardForRun <= 0 && status === 'retired') {
+    return { nextLegacy: curLegacy, earnedNow: 0 };
+  }
+
+  const resolvedWpn = resolveWeaponData(player.weapon) || player.weapon;
+  const runId = player.runId || `run_${Date.now()}`;
+  const entry = {
+    runId,
+    name: player.name,
+    className: player.classInfo?.name || 'Aventureiro',
+    subClass: resolvedWpn?.subClass || player.classInfo?.name || 'Herói',
+    weaponName: resolvedWpn?.name || 'Arma',
+    level: player.level || 1,
+    battlesWon: statsSummary?.battlesWon || 0,
+    choicesMade: statsSummary?.choicesMade || 0,
+    status: isVictory ? 'victory' : status,
+    causeText,
+    legacyEarned: totalRewardForRun,
+    dateLabel: new Date().toLocaleDateString('pt-BR'),
+  };
+
+  const existingIdx = curLegacy.hallOfLegends.findIndex(
+    (h) => h.runId === runId
+  );
+  const isFirstRegistration = existingIdx === -1;
+
+  if (existingIdx >= 0) {
+    curLegacy.hallOfLegends[existingIdx] = entry;
+  } else {
+    curLegacy.hallOfLegends = [entry, ...curLegacy.hallOfLegends].slice(0, 25);
+  }
+
+  curLegacy.points = (curLegacy.points || 0) + earnedNow;
+  curLegacy.totalEarned = (curLegacy.totalEarned || 0) + earnedNow;
+  if (isFirstRegistration) {
+    curLegacy.totalRuns = (curLegacy.totalRuns || 0) + 1;
+    if (isVictory) {
+      curLegacy.victories = (curLegacy.victories || 0) + 1;
+    }
+  } else if (isVictory && !player.countedVictoryInLegacy) {
+    curLegacy.victories = (curLegacy.victories || 0) + 1;
+  }
+
+  curLegacy.lastRunReward = {
+    heroName: player.name,
+    earnedNow,
+    totalRewardForRun,
+    status: entry.status,
+  };
+
+  return { nextLegacy: curLegacy, earnedNow, totalRewardForRun };
+}
+
 export const useGameStore = create(
   persist(
     (set, get) => ({
-      phase: 'creation', // 'creation' | 'story' | 'battle' | 'levelup' | 'gameover'
+      phase: 'creation', // 'creation' | 'story' | 'battle' | 'levelup' | 'inventory' | 'shop' | 'legacy' | 'gameover'
       player: null,
       flags: {},
       currentSceneId: 'intro_awakening',
@@ -443,12 +541,52 @@ export const useGameStore = create(
         battlesWon: 0,
         choicesMade: 0,
       },
+      legacy: { ...DEFAULT_LEGACY_STATE },
 
-      // Computed helper
+      // Computed helpers
       getEffectiveStats: () => computeEffectiveStats(get().player),
+      getMaxAttunedRelics: () => getMaxAttunedRelicsForLegacy(get().legacy),
 
-      // 1. Criação de Personagem
+      // Comprar melhoria permanente de Meta-Progressão (Legado)
+      buyLegacyUpgrade: (upgradeId) => {
+        const { legacy, player } = get();
+        const curLegacy = {
+          ...DEFAULT_LEGACY_STATE,
+          ...(legacy || {}),
+          upgrades: { ...(legacy?.upgrades || {}) },
+        };
+
+        const upg = LEGACY_UPGRADES.find((u) => u.id === upgradeId);
+        if (!upg) return;
+
+        const currentRank = getLegacyUpgradeRank(curLegacy, upgradeId);
+        if (currentRank >= upg.maxRank) return;
+
+        const cost = upg.costs[currentRank];
+        if ((curLegacy.points || 0) < cost) return;
+
+        curLegacy.points -= cost;
+        curLegacy.upgrades[upgradeId] = currentRank + 1;
+
+        // Se houver um herói em andamento e comprou Sintonia/Desconto, já reflete imediatamente!
+        set({
+          legacy: curLegacy,
+          lastOutcome: player
+            ? {
+                type: 'success',
+                text: `🏛️ Legado Ancestral aprimorado: ${upg.name} (Nv. ${
+                  currentRank + 1
+                })!`,
+              }
+            : get().lastOutcome,
+        });
+      },
+
+      // 1. Criação de Personagem (com Bônus Permanentes de Legado!)
       startNewAdventure: ({ name, classId, weaponId, skillIds }) => {
+        const { legacy } = get();
+        const legacyBonuses = getLegacyStartingBonuses(legacy);
+
         const classInfo = CLASSES.find((c) => c.id === classId) || CLASSES[0];
         const weapon =
           STARTING_WEAPONS.find((w) => w.id === weaponId) || STARTING_WEAPONS[0];
@@ -460,11 +598,26 @@ export const useGameStore = create(
           skillLevels[id] = 1;
         });
 
-        const baseStats = { ...classInfo.baseStats };
+        const baseStats = {
+          ...classInfo.baseStats,
+          maxHp: classInfo.baseStats.maxHp + legacyBonuses.bonusMaxHp,
+          maxMp: classInfo.baseStats.maxMp + legacyBonuses.bonusMaxMp,
+        };
         const maxHp = baseStats.maxHp + (weapon.bonuses.maxHp || 0);
         const maxMp = baseStats.maxMp + (weapon.bonuses.maxMp || 0);
 
+        const startingInventory = {
+          health_potion: 2 + legacyBonuses.extraHealthPotions,
+          mana_elixir: 1,
+          smoke_bomb: 1,
+        };
+        if (legacyBonuses.extraGreaterPotions > 0) {
+          startingInventory.greater_healing_potion =
+            legacyBonuses.extraGreaterPotions;
+        }
+
         const newPlayer = {
+          runId: `run_${Date.now()}`,
           name: name?.trim() || 'Viajante Sem Nome',
           classInfo,
           weapon,
@@ -489,12 +642,11 @@ export const useGameStore = create(
           shield: 0,
           buffs: [],
           baseStats,
-          gold: 35,
-          inventory: {
-            health_potion: 2,
-            mana_elixir: 1,
-            smoke_bomb: 1,
-          },
+          gold: 35 + legacyBonuses.bonusGold,
+          inventory: startingInventory,
+          legacyClaimedPoints: 0,
+          defeatedMalakor: false,
+          countedVictoryInLegacy: false,
         };
 
         const initialFlags = {};
@@ -571,7 +723,6 @@ export const useGameStore = create(
         });
       },
 
-      // Vender arma dropada que não está equipada (ótimo para armas de outras classes)
       sellWeapon: (weaponId) => {
         const { player, phase } = get();
         if (!player || phase === 'battle') return;
@@ -621,7 +772,6 @@ export const useGameStore = create(
         });
       },
 
-      // Equipar peça de armadura (Elmo, Peitoral ou Botas)
       equipArmor: (armorId) => {
         const { player, phase } = get();
         if (!player || phase === 'battle') return;
@@ -662,11 +812,7 @@ export const useGameStore = create(
           unseenArmors: nextUnseen,
         };
         const eff = computeEffectiveStats(updatedPlayer);
-        if (target.bonuses?.maxHp) {
-          updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp);
-        } else {
-          updatedPlayer.hp = Math.min(updatedPlayer.hp, eff.maxHp);
-        }
+        updatedPlayer.hp = Math.min(updatedPlayer.hp, eff.maxHp);
         updatedPlayer.mp = Math.min(updatedPlayer.mp, eff.maxMp);
 
         set({
@@ -746,9 +892,9 @@ export const useGameStore = create(
         });
       },
 
-      // === AÇÕES DA LOJA / MERCADOR DA GUILDA ===
+      // === AÇÕES DA LOJA / MERCADOR DA GUILDA (com desconto de Legado!) ===
       buyShopPotion: (itemId) => {
-        const { player, phase } = get();
+        const { player, phase, legacy } = get();
         if (!player || phase === 'battle') return;
         const item = ITEMS_CATALOG[itemId];
         if (!item) return;
@@ -764,11 +910,13 @@ export const useGameStore = create(
           return;
         }
 
-        if ((player.gold || 0) < item.price) {
+        const finalPrice = getShopDiscountedPrice(item.price, legacy);
+
+        if ((player.gold || 0) < finalPrice) {
           set({
             lastOutcome: {
               type: 'warning',
-              text: `Ouro insuficiente para comprar ${item.name} (${item.price} Ouro necessários).`,
+              text: `Ouro insuficiente para comprar ${item.name} (${finalPrice} Ouro necessários).`,
             },
           });
           return;
@@ -777,7 +925,7 @@ export const useGameStore = create(
         set({
           player: {
             ...player,
-            gold: player.gold - item.price,
+            gold: player.gold - finalPrice,
             inventory: {
               ...player.inventory,
               [itemId]: (player.inventory[itemId] || 0) + 1,
@@ -785,7 +933,7 @@ export const useGameStore = create(
           },
           lastOutcome: {
             type: 'success',
-            text: `🧪 Comprou +1 ${item.name} (-${item.price} Ouro)!`,
+            text: `🧪 Comprou +1 ${item.name} (-${finalPrice} Ouro)!`,
           },
         });
       },
@@ -817,7 +965,7 @@ export const useGameStore = create(
       },
 
       buyShopArmor: (armorId) => {
-        const { player, phase } = get();
+        const { player, phase, legacy } = get();
         if (!player || phase === 'battle') return;
 
         const armor = ARMORS_CATALOG.find((a) => a.id === armorId);
@@ -847,11 +995,13 @@ export const useGameStore = create(
           return;
         }
 
-        if ((player.gold || 0) < armor.buyPrice) {
+        const finalPrice = getShopDiscountedPrice(armor.buyPrice, legacy);
+
+        if ((player.gold || 0) < finalPrice) {
           set({
             lastOutcome: {
               type: 'warning',
-              text: `Ouro insuficiente para comprar ${armor.name} (${armor.buyPrice} Ouro necessários).`,
+              text: `Ouro insuficiente para comprar ${armor.name} (${finalPrice} Ouro necessários).`,
             },
           });
           return;
@@ -860,13 +1010,13 @@ export const useGameStore = create(
         set({
           player: {
             ...player,
-            gold: player.gold - armor.buyPrice,
+            gold: player.gold - finalPrice,
             armorsOwned: [...(player.armorsOwned || []), armor],
             unseenArmors: [...(player.unseenArmors || []), armor.id],
           },
           lastOutcome: {
             type: 'success',
-            text: `🛡️ Comprou ${armor.name} (-${armor.buyPrice} Ouro)! Equipe no Inventário.`,
+            text: `🛡️ Comprou ${armor.name} (-${finalPrice} Ouro)! Equipe no Inventário.`,
           },
         });
       },
@@ -933,11 +1083,12 @@ export const useGameStore = create(
         });
       },
 
-      // Sintonizar / Dessintonizar Relíquias Mágicas (Regra D&D Cap. 7: máx. 3)
+      // Sintonizar / Dessintonizar Relíquias Mágicas (3 por padrão, ou 4 com Legado!)
       toggleRelicAttunement: (relicId) => {
-        const { player, phase } = get();
+        const { player, phase, legacy } = get();
         if (!player || phase === 'battle') return;
 
+        const maxRelics = getMaxAttunedRelicsForLegacy(legacy);
         const owned = player.relicsOwned || [];
         const relicObj = owned.find((r) => r.id === relicId);
         if (!relicObj) return;
@@ -956,15 +1107,15 @@ export const useGameStore = create(
             player: updatedPlayer,
             lastOutcome: {
               type: 'info',
-              text: `Relíquia dessintonizada: ${relicObj.name} (${nextAttuned.length}/${MAX_ATTUNED_RELICS} sintonizadas).`,
+              text: `Relíquia dessintonizada: ${relicObj.name} (${nextAttuned.length}/${maxRelics} sintonizadas).`,
             },
           });
         } else {
-          if (currentAttuned.length >= MAX_ATTUNED_RELICS) {
+          if (currentAttuned.length >= maxRelics) {
             set({
               lastOutcome: {
                 type: 'warning',
-                text: `Limite de Sintonização atingido (${MAX_ATTUNED_RELICS}/${MAX_ATTUNED_RELICS})! Dessintonize uma relíquia antes de ativar ${relicObj.name}.`,
+                text: `Limite de Sintonização atingido (${maxRelics}/${maxRelics})! Dessintonize uma relíquia antes de ativar ${relicObj.name}.`,
               },
             });
             return;
@@ -989,13 +1140,12 @@ export const useGameStore = create(
             player: updatedPlayer,
             lastOutcome: {
               type: 'success',
-              text: `✨ Sintonizado com ${relicObj.name} (${nextAttuned.length}/${MAX_ATTUNED_RELICS})!`,
+              text: `✨ Sintonizado com ${relicObj.name} (${nextAttuned.length}/${maxRelics})!`,
             },
           });
         }
       },
 
-      // Usar item fora de batalha
       useItemOutOfBattle: (itemId) => {
         const { player } = get();
         if (!player) return;
@@ -1042,7 +1192,6 @@ export const useGameStore = create(
         });
       },
 
-      // Entrar voluntariamente em uma Masmorra Aleatória (Apêndice A do Guia do Mestre)
       startRandomDungeon: () => {
         const state = get();
         const { player, flags, currentSceneId, currentScene, journal } = state;
@@ -1099,9 +1248,11 @@ export const useGameStore = create(
           currentScene,
           dungeonRun,
           deckDrawsLeft,
+          legacy,
         } = state;
         if (!player) return;
 
+        const maxRelics = getMaxAttunedRelicsForLegacy(legacy);
         const eff = computeEffectiveStats(player);
         let updatedPlayer = {
           ...player,
@@ -1144,7 +1295,6 @@ export const useGameStore = create(
           }
         }
 
-        // Controle de progressão de Masmorra Aleatória (Apêndice A)
         if (conseq.startDungeonFromScene) {
           const theme =
             DUNGEON_THEMES[Math.floor(Math.random() * DUNGEON_THEMES.length)];
@@ -1167,7 +1317,7 @@ export const useGameStore = create(
           nextLastDeckCard = null;
         }
 
-        // === BARALHO DAS SURPRESAS (Deck of Many Things — Cap. 7) ===
+        // === BARALHO DAS SURPRESAS ===
         if (conseq.drawDeckOfManyThings) {
           const card =
             DECK_OF_MANY_THINGS[
@@ -1179,16 +1329,17 @@ export const useGameStore = create(
 
           if (card.id === 'sun') {
             updatedPlayer.xp += 150;
-            const relRes = grantRelicToPlayer(updatedPlayer);
+            const relRes = grantRelicToPlayer(updatedPlayer, maxRelics);
             updatedPlayer = relRes.updatedPlayer;
             outcomeNotes.push(
               `☀️ O Sol: +150 XP e Relíquia [${relRes.relic.name}]!`
             );
           } else if (card.id === 'star') {
-            const mainStat = updatedPlayer.weapon?.scalingStat || 'str';
-            updatedPlayer.baseStats[mainStat] += 2;
+            const mainStat =
+              resolveWeaponData(updatedPlayer.weapon)?.scalingStat || 'str';
+            updatedPlayer.baseStats[mainStat] += 1;
             outcomeNotes.push(
-              `⭐ A Estrela: +2 ${mainStat.toUpperCase()} permanente!`
+              `⭐ A Estrela: +1 ${mainStat.toUpperCase()} permanente!`
             );
           } else if (card.id === 'key') {
             const wRes = grantWeaponToInventory(updatedPlayer, {
@@ -1200,17 +1351,17 @@ export const useGameStore = create(
             updatedPlayer.gold += 200;
             outcomeNotes.push(`💎 A Gema: +200 Ouro em joias reais!`);
           } else if (card.id === 'throne') {
-            updatedPlayer.baseStats.maxHp += 15;
-            updatedPlayer.baseStats.def += 2;
+            updatedPlayer.baseStats.maxHp += 4;
+            updatedPlayer.baseStats.def += 1;
             updatedPlayer.gold += 80;
             outcomeNotes.push(
-              `👑 O Trono: +15 HP Máx, +2 DEF permanentes e +80 Ouro!`
+              `👑 O Trono: +4 HP Máx, +1 DEF permanentes e +80 Ouro!`
             );
           } else if (card.id === 'knight') {
-            updatedPlayer.baseStats.str += 3;
-            updatedPlayer.baseStats.def += 2;
+            updatedPlayer.baseStats.str += 1;
+            updatedPlayer.baseStats.def += 1;
             outcomeNotes.push(
-              `🛡️ O Cavaleiro: +3 FOR e +2 DEF permanentes!`
+              `🛡️ O Cavaleiro: +1 FOR e +1 DEF permanentes!`
             );
           } else if (card.id === 'comet') {
             updatedFlags.comet_active = true;
@@ -1230,18 +1381,17 @@ export const useGameStore = create(
               updatedPlayer.curses.push('euryale');
             }
             outcomeNotes.push(
-              `🐍 Euríale: maldição aplicada (-2 DEF até purificar em Santuário ou vencer Chefe)!`
+              `🐍 Euríale: maldição aplicada (-1 DEF até purificar em Santuário ou vencer Chefe)!`
             );
           } else if (card.id === 'fool') {
             const lostXp = Math.min(updatedPlayer.xp, 50);
             updatedPlayer.xp -= lostXp;
             const curEff = computeEffectiveStats(updatedPlayer);
-            updatedPlayer.mp = Math.min(curEff.maxMp, updatedPlayer.mp + 20);
+            updatedPlayer.mp = Math.min(curEff.maxMp, updatedPlayer.mp + 6);
             outcomeNotes.push(
-              `🎭 O Tolo: -${lostXp} XP no nível atual, mas +20 MP!`
+              `🎭 O Tolo: -${lostXp} XP no nível atual, mas +6 MP!`
             );
           } else if (card.id === 'skull') {
-            // Invoca imediatamente o Avatar da Morte (pág. 160)!
             const curEff = computeEffectiveStats(updatedPlayer);
             const avatar = spawnEnemy(
               'special',
@@ -1319,7 +1469,7 @@ export const useGameStore = create(
           return;
         }
 
-        // === CONSEQUÊNCIAS PADRÃO & CONTEÚDO DO GUIA DO MESTRE ===
+        // === CONSEQUÊNCIAS PADRÃO ===
         if (conseq.flag) {
           updatedFlags[conseq.flag] = true;
         }
@@ -1351,7 +1501,7 @@ export const useGameStore = create(
           const cost = conseq.buyMagicRelic;
           if (updatedPlayer.gold >= cost) {
             updatedPlayer.gold -= cost;
-            const relRes = grantRelicToPlayer(updatedPlayer);
+            const relRes = grantRelicToPlayer(updatedPlayer, maxRelics);
             updatedPlayer = relRes.updatedPlayer;
             outcomeNotes.push(
               `Relíquia adquirida: ${relRes.relic.name}${
@@ -1378,9 +1528,9 @@ export const useGameStore = create(
             );
             outcomeType = 'success';
           } else {
-            updatedPlayer.hp = Math.min(curEff.maxHp, updatedPlayer.hp + 25);
+            updatedPlayer.hp = Math.min(curEff.maxHp, updatedPlayer.hp + 7);
             outcomeNotes.push(
-              `Sem ouro suficiente, mas o altar curou +25 HP.`
+              `Sem ouro suficiente, mas o altar curou +7 HP.`
             );
           }
         }
@@ -1424,7 +1574,8 @@ export const useGameStore = create(
           outcomeType = 'success';
         }
         if (conseq.permanentBestStat) {
-          const mainStat = updatedPlayer.weapon?.scalingStat || 'str';
+          const mainStat =
+            resolveWeaponData(updatedPlayer.weapon)?.scalingStat || 'str';
           updatedPlayer.baseStats[mainStat] += conseq.permanentBestStat;
           outcomeNotes.push(
             `+${conseq.permanentBestStat} ${mainStat.toUpperCase()} permanente!`
@@ -1435,7 +1586,7 @@ export const useGameStore = create(
           const newBlessing = pickRandomBlessing(updatedPlayer.blessings);
           if (newBlessing) {
             updatedPlayer.blessings.push(newBlessing.id);
-            outcomeNotes.push(`🌟 Don Divino recebido: ${newBlessing.name}!`);
+            outcomeNotes.push(`🌟 Dom Divino recebido: ${newBlessing.name}!`);
             outcomeType = 'success';
           } else {
             updatedPlayer.xp += 45;
@@ -1449,7 +1600,7 @@ export const useGameStore = create(
           conseq.grantMagicRelic ||
           (conseq.chanceMagicRelic && Math.random() < conseq.chanceMagicRelic)
         ) {
-          const relRes = grantRelicToPlayer(updatedPlayer);
+          const relRes = grantRelicToPlayer(updatedPlayer, maxRelics);
           updatedPlayer = relRes.updatedPlayer;
           outcomeNotes.push(
             `💎 Relíquia Mágica: ${relRes.relic.name}${
@@ -1468,7 +1619,7 @@ export const useGameStore = create(
               formatWeaponDropNote(wRes, '🏆 Pilha de Tesouro')
             );
           } else {
-            const relRes = grantRelicToPlayer(updatedPlayer);
+            const relRes = grantRelicToPlayer(updatedPlayer, maxRelics);
             updatedPlayer = relRes.updatedPlayer;
             outcomeNotes.push(
               `🏆 Pilha de Tesouro: Relíquia [${relRes.relic.name}]!`
@@ -1535,7 +1686,6 @@ export const useGameStore = create(
         const regionId = currentScene?.region || 'crossroads';
         const regionInfo = REGIONS[regionId] || REGIONS.crossroads;
 
-        // Checar se dispara Chefe ou Monstro Fixo (ex: Malakor, Guardião da Masmorra, Mímico!)
         if (choice.forceBoss) {
           const boss = spawnEnemy('boss', updatedPlayer.level, choice.forceBoss, {
             regionId,
@@ -1621,7 +1771,6 @@ export const useGameStore = create(
           return;
         }
 
-        // Processar Level Up se atingiu o XP necessário
         const lvlCheck = processPendingLevelUps(updatedPlayer);
         updatedPlayer = lvlCheck.updatedPlayer;
 
@@ -1657,7 +1806,6 @@ export const useGameStore = create(
         });
       },
 
-      // Disparar patrulha/batalha aleatória voluntária filtrada pelo Bioma e ND
       triggerQuickHunt: () => {
         const { player, currentScene } = get();
         if (!player) return;
@@ -1687,7 +1835,7 @@ export const useGameStore = create(
         });
       },
 
-      // 3. Sistema de Combate por Turnos (com Passivas de Armas Mágicas, Relíquias e Bênçãos)
+      // 3. Sistema de Combate por Turnos (Escala Tática Compacta!)
       performBasicAttack: () => {
         const state = get();
         const { player, battle } = state;
@@ -1702,16 +1850,15 @@ export const useGameStore = create(
         const statPower = eff[scalingStat] || eff.str;
 
         const isCrit = Math.random() * 100 < eff.critChance;
-        const critMult = player.classInfo.id === 'rogue' ? 1.75 : 1.4;
+        const critMult = player.classInfo.id === 'rogue' ? 1.65 : 1.4;
 
-        const baseVariance = Math.random() * 3 - 1;
+        const baseVariance = Math.random() * 1.4 - 0.7;
         let rawDmg =
-          statPower * 0.55 +
-          3 +
+          statPower * 0.7 +
+          1.2 +
           (wPassive.bonusFlatDmg || 0) +
           baseVariance;
 
-        // Arco do Juramento (+25% contra Chefes ou ND >= 3)
         if (
           wPassive.swornEnemyBonusPct &&
           (battle.enemy.isBoss || (battle.enemy.ndValue || 0) >= 3)
@@ -1722,18 +1869,16 @@ export const useGameStore = create(
         if (isCrit) rawDmg *= critMult;
 
         let finalDmg = Math.max(
-          3,
-          Math.round(rawDmg - battle.enemy.def * 0.4)
+          1,
+          Math.round(rawDmg - battle.enemy.def * 0.45)
         );
 
         const turnLogs = [];
 
-        // Talento Mestre Paladino: Veredito Solar (+4 dano radiante extra)
         if (ranks.keystone_sun_wrath > 0) {
-          finalDmg += 4;
+          finalDmg += 1;
         }
 
-        // Lâmina do Sol / Vingadora Sagrada: Dano extra contra Mortos-Vivos e Corruptores!
         if (
           wPassive.slayerTypes &&
           wPassive.slayerTypes.includes(battle.enemy.creatureType)
@@ -1741,16 +1886,16 @@ export const useGameStore = create(
           finalDmg += wPassive.slayerBonus;
         }
 
-        // Regeneração de Mana do ataque básico (+ bônus de Talentos Mestres e Cajado do Poder)
-        let mpRegen = 5 + (wPassive.bonusMpOnAttack || 0);
+        // Regeneração de Éter no ataque básico (Escala compacta: +2 MP base)
+        let mpRegen = 2 + (wPassive.bonusMpOnAttack || 0);
         if (ranks.keystone_carnage > 0 && wArchetype === 'two_handed_sword') {
-          mpRegen += 3;
+          mpRegen += 1;
         }
         if (ranks.keystone_archmage > 0 && wArchetype === 'runic_staff') {
-          mpRegen += 4;
+          mpRegen += 1;
         }
         if (ranks.keystone_arrow_storm > 0 && wArchetype === 'longbow') {
-          mpRegen += 3;
+          mpRegen += 1;
         }
 
         const updatedPlayer = {
@@ -1758,13 +1903,11 @@ export const useGameStore = create(
           mp: Math.min(eff.maxMp, player.mp + mpRegen),
         };
 
-        // Talento Mestre Ladino: Execução Silenciosa
         if (isCrit && ranks.keystone_nightblade > 0) {
-          updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + 4);
-          updatedPlayer.mp = Math.min(eff.maxMp, updatedPlayer.mp + 4);
+          updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + 2);
+          updatedPlayer.mp = Math.min(eff.maxMp, updatedPlayer.mp + 1);
         }
 
-        // Dreno de Vida de Armas Mágicas (Espada do Furto de Vidas, Presas do Vento Noturno, Machado do Berserker)
         if (wPassive.lifestealOnHit || (isCrit && wPassive.lifestealOnCrit)) {
           const steal = isCrit
             ? wPassive.lifestealOnCrit || (wPassive.lifestealOnHit || 0) * 2
@@ -1791,7 +1934,6 @@ export const useGameStore = create(
           } causando ${finalDmg} de dano (+${mpRegen} MP).`
         );
 
-        // Passiva de Status de Armas Mágicas
         if (
           wPassive.procStatus &&
           updatedEnemy.hp > 0 &&
@@ -1818,7 +1960,6 @@ export const useGameStore = create(
           );
         }
 
-        // Talento Mestre Berserker: Avatar da Carnificina (aplica Sangramento)
         if (
           ranks.keystone_carnage > 0 &&
           wArchetype === 'two_handed_sword' &&
@@ -1826,7 +1967,7 @@ export const useGameStore = create(
         ) {
           updatedEnemy.statuses = [
             ...updatedEnemy.statuses.filter((st) => st.type !== 'bleed'),
-            { type: 'bleed', duration: 2, dotDamage: 5 },
+            { type: 'bleed', duration: 2, dotDamage: 2 },
           ];
           turnLogs.push(`🩸 Avatar da Carnificina aplicou [Sangramento]!`);
         }
@@ -1852,7 +1993,8 @@ export const useGameStore = create(
 
         const rank = getSkillRank(player, skillId) || 1;
         const treeRanks = player.treeRanks || {};
-        const wPassive = player.weapon?.magicPassive || {};
+        const resolvedWpn = resolveWeaponData(player.weapon) || player.weapon;
+        const wPassive = resolvedWpn?.magicPassive || {};
         const eff = computeEffectiveStats(player);
 
         let updatedPlayer = {
@@ -1867,7 +2009,7 @@ export const useGameStore = create(
         let nextMinions = battle.minions || 0;
         const turnLogs = [];
 
-        // A. Habilidade de Invocação (Necromante — Invocar Esqueleto)
+        // A. Invocar Esqueleto
         if (skill.type === 'summon') {
           const { maxMinions, minDmg, maxDmg } = getSummonStats(player);
           if (nextMinions >= maxMinions) return;
@@ -1877,25 +2019,25 @@ export const useGameStore = create(
             `💀 Você ergueu um Esqueleto! (Ativos: ${nextMinions}/${maxMinions} • ${minDmg}–${maxDmg} dano/turno cada)`
           );
         }
-        // B. Habilidade de Drenar Alma (Necromante — Drenar Alma)
+        // B. Drenar Alma
         else if (skill.type === 'drain') {
-          const mult = rank === 3 ? 2.1 : rank === 2 ? 1.8 : 1.55;
-          const perMinionBonus = rank === 3 ? 5 : rank === 2 ? 3 : 2;
+          const mult = rank === 3 ? 2.05 : rank === 2 ? 1.75 : 1.5;
+          const perMinionBonus = rank >= 2 ? 2 : 1;
           const drainHealRatio = rank === 3 ? 0.65 : rank === 2 ? 0.5 : 0.4;
 
-          const variance = Math.random() * 3 - 1;
+          const variance = Math.random() * 1.4 - 0.7;
           const rawDmg =
-            eff.int * 0.55 * mult +
-            4 +
+            eff.int * 0.65 * mult +
+            1.5 +
             nextMinions * perMinionBonus +
             variance;
           const finalDmg = Math.max(
-            5,
-            Math.round(rawDmg - updatedEnemy.def * 0.25)
+            2,
+            Math.round(rawDmg - updatedEnemy.def * 0.3)
           );
 
           updatedEnemy.hp = Math.max(0, updatedEnemy.hp - finalDmg);
-          const healAmt = Math.max(3, Math.round(finalDmg * drainHealRatio));
+          const healAmt = Math.max(1, Math.round(finalDmg * drainHealRatio));
           const nextHp = Math.min(eff.maxHp, updatedPlayer.hp + healAmt);
           const actualHealed = nextHp - updatedPlayer.hp;
           updatedPlayer.hp = nextHp;
@@ -1904,10 +2046,10 @@ export const useGameStore = create(
             `👻 Você usou ${skill.name} (Nv.${rank}) causando ${finalDmg} de dano necrótico e drenando +${actualHealed} HP!`
           );
         }
-        // C. Habilidades de Cura Pura
+        // C. Cura Pura
         else if (skill.type === 'heal') {
           const healAmount = Math.round(
-            eff.int * (0.9 + (rank - 1) * 0.25) + 16 + player.level * 4
+            eff.int * (0.7 + (rank - 1) * 0.25) + 4 + player.level
           );
           const nextHp = Math.min(eff.maxHp, updatedPlayer.hp + healAmount);
           turnLogs.push(
@@ -1917,12 +2059,12 @@ export const useGameStore = create(
           );
           updatedPlayer.hp = nextHp;
         }
-        // D. Habilidades de Buff / Escudo
+        // D. Buff / Escudo
         else if (skill.type === 'buff') {
           if (skill.effect?.type === 'atk_buff') {
-            const atkBonus = rank === 3 ? 16 : rank === 2 ? 12 : 8;
+            const atkBonus = rank === 3 ? 4 : rank === 2 ? 3 : 2;
             const duration = rank === 3 ? 4 : 3;
-            const heal = rank === 3 ? 28 : rank === 2 ? 18 : 10;
+            const heal = rank === 3 ? 8 : rank === 2 ? 5 : 3;
 
             updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + heal);
             updatedPlayer.buffs = [
@@ -1938,8 +2080,11 @@ export const useGameStore = create(
             );
           } else {
             const shieldScale = rank === 3 ? 1.65 : rank === 2 ? 1.35 : 1.0;
-            const shieldAmt = Math.round((14 + eff.def * 0.9) * shieldScale);
-            const defBonus = (skill.effect.defBonus || 8) + (rank - 1) * 3;
+            const shieldAmt = Math.max(
+              3,
+              Math.round((4 + eff.def * 0.85) * shieldScale)
+            );
+            const defBonus = (skill.effect.defBonus || 2) + (rank - 1);
             const duration =
               skill.id === 'flash_step' && rank === 3
                 ? 3
@@ -1947,11 +2092,11 @@ export const useGameStore = create(
                 ? 4
                 : skill.effect.duration;
 
-            let smallHeal = 6;
+            let smallHeal = 2;
             if (skill.id === 'divine_shield') {
-              smallHeal = rank === 3 ? 20 : rank === 2 ? 12 : 6;
+              smallHeal = rank === 3 ? 6 : rank === 2 ? 4 : 2;
             } else if (skill.id === 'flash_step' && rank >= 2) {
-              smallHeal = 10;
+              smallHeal = 3;
             }
 
             updatedPlayer.shield = (updatedPlayer.shield || 0) + shieldAmt;
@@ -1971,8 +2116,8 @@ export const useGameStore = create(
             if (skill.id === 'shield_strike') {
               if (rank >= 2) {
                 const bashDmg = Math.max(
-                  3,
-                  Math.round(eff.def * 0.45 + rank * 2)
+                  1,
+                  Math.round(eff.def * 0.5 + rank)
                 );
                 updatedEnemy.hp = Math.max(0, updatedEnemy.hp - bashDmg);
                 turnLogs.push(
@@ -1990,7 +2135,7 @@ export const useGameStore = create(
             }
 
             if (skill.id === 'flash_step' && rank === 3 && updatedEnemy.hp > 0) {
-              const zapDmg = Math.max(4, Math.round(eff.int * 0.5));
+              const zapDmg = Math.max(2, Math.round(eff.int * 0.55));
               updatedEnemy.hp = Math.max(0, updatedEnemy.hp - zapDmg);
               turnLogs.push(
                 `⚡ O clarão arcano causou ${zapDmg} de dano em ${updatedEnemy.name}!`
@@ -1998,10 +2143,10 @@ export const useGameStore = create(
             }
           }
         }
-        // E. Habilidades Ofensivas (Físicas, Ágeis, Mágicas e Multi-Hit)
+        // E. Habilidades Ofensivas & Multi-Hit
         else {
           const scalingStat =
-            skill.scaling || player.weapon?.scalingStat || 'str';
+            skill.scaling || resolvedWpn?.scalingStat || 'str';
           const statPower = eff[scalingStat] || eff.str;
           const statVal = eff[skill.scaling] || eff.str;
 
@@ -2009,7 +2154,7 @@ export const useGameStore = create(
             (skill.bonusCrit || 0) + (skill.bonusCrit ? (rank - 1) * 10 : 0);
           const critChance = eff.critChance + bonusCritRank;
           const isCrit = Math.random() * 100 < critChance;
-          const critMult = player.classInfo.id === 'rogue' ? 1.75 : 1.4;
+          const critMult = player.classInfo.id === 'rogue' ? 1.65 : 1.4;
 
           if (skill.isMultiHit) {
             let hits = rank === 3 ? 4 : 3;
@@ -2020,8 +2165,11 @@ export const useGameStore = create(
             const hitValues = [];
 
             for (let i = 0; i < hits; i++) {
-              const variance = Math.random() * 2 - 1;
-              let arrowDmg = statPower * 0.55 * arrowMult + 1.5 + variance;
+              const variance = Math.random() * 0.8 - 0.4;
+              let arrowDmg =
+                (statPower * 0.7 + 1.2 + (wPassive.bonusFlatDmg || 0) * 0.5) *
+                  arrowMult +
+                variance;
               if (
                 wPassive.swornEnemyBonusPct &&
                 (updatedEnemy.isBoss || (updatedEnemy.ndValue || 0) >= 3)
@@ -2031,9 +2179,9 @@ export const useGameStore = create(
               const arrowCrit = Math.random() * 100 < eff.critChance;
               if (arrowCrit) arrowDmg *= critMult;
 
-              const defReduction = updatedEnemy.def * 0.15;
+              const defReduction = updatedEnemy.def * 0.18;
               const finalArrowDmg = Math.max(
-                2,
+                1,
                 Math.round(arrowDmg - defReduction)
               );
               hitValues.push(finalArrowDmg);
@@ -2046,10 +2194,10 @@ export const useGameStore = create(
             );
           } else {
             const scaledMult = skill.multiplier + (rank - 1) * 0.25;
-            const skillVariance = Math.random() * 3 - 1;
+            const skillVariance = Math.random() * 1.4 - 0.7;
             let rawDmg =
-              statVal * 0.55 * scaledMult +
-              4 +
+              statVal * 0.68 * scaledMult +
+              1.6 +
               (wPassive.bonusFlatDmg || 0) +
               skillVariance;
 
@@ -2062,13 +2210,13 @@ export const useGameStore = create(
 
             if (isCrit) rawDmg *= critMult;
 
-            let defFactor = skill.type === 'magic' ? 0.25 : 0.35;
+            let defFactor = skill.type === 'magic' ? 0.25 : 0.4;
             if (skill.id === 'sure_shot' && rank >= 2) {
               defFactor = rank === 3 ? 0.05 : 0.18;
             }
 
             let finalDmg = Math.max(
-              4,
+              2,
               Math.round(rawDmg - updatedEnemy.def * defFactor)
             );
 
@@ -2087,16 +2235,16 @@ export const useGameStore = create(
             );
 
             if (isCrit && treeRanks.keystone_nightblade > 0) {
-              updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + 4);
-              updatedPlayer.mp = Math.min(eff.maxMp, updatedPlayer.mp + 4);
+              updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + 2);
+              updatedPlayer.mp = Math.min(eff.maxMp, updatedPlayer.mp + 1);
             }
 
             if (skill.id === 'punishing_light') {
-              let lightHeal = rank === 3 ? 24 : rank === 2 ? 15 : 8;
-              if (treeRanks.keystone_dawn_aegis > 0) lightHeal += 10;
+              let lightHeal = rank === 3 ? 7 : rank === 2 ? 5 : 3;
+              if (treeRanks.keystone_dawn_aegis > 0) lightHeal += 3;
               const nextHp = Math.min(eff.maxHp, updatedPlayer.hp + lightHeal);
               turnLogs.push(
-                `🌟 A luz sagrada restaurou +${nextHp - updatedPlayer.hp} HP!`
+                `🌟 A chama profana restaurou +${nextHp - updatedPlayer.hp} HP!`
               );
               updatedPlayer.hp = nextHp;
             }
@@ -2108,7 +2256,7 @@ export const useGameStore = create(
             ) {
               updatedEnemy.statuses = [
                 ...updatedEnemy.statuses.filter((st) => st.type !== 'bleed'),
-                { type: 'bleed', duration: 2, dotDamage: 6 },
+                { type: 'bleed', duration: 2, dotDamage: 2 },
               ];
               turnLogs.push(
                 `🩸 ${updatedEnemy.name} sofreu [Sangramento]!`
@@ -2133,20 +2281,20 @@ export const useGameStore = create(
 
               if (Math.random() < procChance) {
                 let dotDamage = skill.effect.dotDamage
-                  ? skill.effect.dotDamage + (rank - 1) * 4
+                  ? skill.effect.dotDamage + (rank - 1)
                   : undefined;
 
                 if (
                   skill.effect.type === 'burn' &&
                   treeRanks.keystone_archmage > 0
                 ) {
-                  dotDamage += 5;
+                  dotDamage += 1;
                 }
                 if (
                   skill.effect.type === 'poison' &&
                   treeRanks.keystone_nightblade > 0
                 ) {
-                  dotDamage += 5;
+                  dotDamage += 1;
                 }
 
                 const duration =
@@ -2249,7 +2397,7 @@ export const useGameStore = create(
               updatedPlayer.buffs.push({
                 type: 'shield',
                 duration,
-                defBonus: 2,
+                defBonus: 1,
               });
             }
           }
@@ -2295,7 +2443,7 @@ export const useGameStore = create(
         );
         const fleeChance = Math.min(
           0.92,
-          0.45 + eff.dex * 0.02 + relicFleeBonus
+          0.45 + eff.dex * 0.04 + relicFleeBonus
         );
         if (Math.random() < fleeChance) {
           get()._finishEscape(
@@ -2351,7 +2499,7 @@ export const useGameStore = create(
         activeMinions = 0
       ) => {
         const state = get();
-        const { battle, journal } = state;
+        const { battle, journal, statsSummary, legacy } = state;
 
         if (updatedEnemy.hp <= 0) {
           get()._handleBattleVictory(updatedPlayer, updatedEnemy, newLogs);
@@ -2362,7 +2510,7 @@ export const useGameStore = create(
         const treeRanks = updatedPlayer.treeRanks || {};
         const activeRelics = getAttunedRelicObjects(updatedPlayer);
 
-        // 2. Ataque Automático dos Lacaios Invocados (Esqueletos do Necromante)
+        // 2. Ataque Automático dos Esqueletos do Necromante
         if (activeMinions > 0 && updatedEnemy.hp > 0) {
           const { minDmg, maxDmg } = getSummonStats(updatedPlayer);
           const rolls = [];
@@ -2381,7 +2529,7 @@ export const useGameStore = create(
           );
 
           if (treeRanks.keystone_lord_of_dead > 0) {
-            const nextHp = Math.min(eff.maxHp, updatedPlayer.hp + activeMinions);
+            const nextHp = Math.min(eff.maxHp, updatedPlayer.hp + 1);
             const healed = nextHp - updatedPlayer.hp;
             updatedPlayer.hp = nextHp;
             if (healed > 0) {
@@ -2409,7 +2557,7 @@ export const useGameStore = create(
               st.type === 'poison' ||
               st.type === 'bleed'
             ) {
-              const dot = st.dotDamage || 8;
+              const dot = st.dotDamage || 2;
               updatedEnemy.hp = Math.max(0, updatedEnemy.hp - dot);
               const label =
                 st.type === 'burn'
@@ -2465,7 +2613,7 @@ export const useGameStore = create(
             if (updatedPlayer.classInfo.id === 'warrior') rawEnemyDmg *= 0.85;
 
             let dmgToPlayer = Math.max(
-              3,
+              1,
               Math.round(rawEnemyDmg - eff.def * 0.45)
             );
 
@@ -2485,10 +2633,23 @@ export const useGameStore = create(
           }
         }
 
-        // Checar Game Over
+        // Checar Game Over & Registrar no Salão das Lendas!
         if (updatedPlayer.hp <= 0) {
+          const legacyRes = buildUpdatedLegacyAfterRun({
+            legacy,
+            player: updatedPlayer,
+            statsSummary,
+            status: 'fallen',
+            causeText: `Tombou diante de ${updatedEnemy.name}`,
+            alreadyClaimedPoints: updatedPlayer.legacyClaimedPoints || 0,
+          });
+
+          updatedPlayer.legacyClaimedPoints =
+            (updatedPlayer.legacyClaimedPoints || 0) + legacyRes.earnedNow;
+
           set({
             player: updatedPlayer,
+            legacy: legacyRes.nextLegacy,
             phase: 'gameover',
             journal: [
               ...journal,
@@ -2508,7 +2669,7 @@ export const useGameStore = create(
           return;
         }
 
-        // Anel de Regeneração (Cap. 7): regenera HP ao final de todo turno!
+        // Anel de Regeneração
         const regenHpPerTurn = activeRelics.reduce(
           (sum, r) => sum + (r.turnRegenHp || 0),
           0
@@ -2523,16 +2684,15 @@ export const useGameStore = create(
           }
         }
 
-        // Passiva do Arcanista/Necromante: Fluxo Astral (+8 MP por turno)
+        // Passiva do Arcanista/Necromante: Fluxo Astral (+2 MP por turno na escala compacta)
         if (updatedPlayer.classInfo.id === 'mage') {
-          const nextMp = Math.min(eff.maxMp, updatedPlayer.mp + 8);
+          const nextMp = Math.min(eff.maxMp, updatedPlayer.mp + 2);
           if (nextMp > updatedPlayer.mp) {
             updatedPlayer.mp = nextMp;
-            newLogs.push(`🔮 Fluxo Astral regenerou +8 de Mana.`);
+            newLogs.push(`🔮 Fluxo Astral regenerou +2 de Mana.`);
           }
         }
 
-        // Reduzir duração de buffs do jogador
         updatedPlayer.buffs = (updatedPlayer.buffs || [])
           .map((bf) => ({ ...bf, duration: bf.duration - 1 }))
           .filter((bf) => bf.duration > 0);
@@ -2564,44 +2724,48 @@ export const useGameStore = create(
           lastDeckCard,
           journal,
           statsSummary,
+          legacy,
         } = state;
+
+        const legacyBonuses = getLegacyStartingBonuses(legacy);
+        const maxRelics = legacyBonuses.maxRelics;
+        const gainedXp = Math.round(
+          defeatedEnemy.xp * legacyBonuses.xpMultiplier
+        );
 
         let updatedFlags = { ...flags };
         updatedPlayer.shield = 0;
         updatedPlayer.buffs = [];
-        updatedPlayer.xp += defeatedEnemy.xp;
+        updatedPlayer.xp += gainedXp;
         updatedPlayer.gold += defeatedEnemy.gold;
 
         const eff = computeEffectiveStats(updatedPlayer);
         const victoryNotes = [
-          `Vitória contra ${defeatedEnemy.name} (ND ${defeatedEnemy.ndLabel || '1'})! +${defeatedEnemy.xp} XP, +${defeatedEnemy.gold} Ouro`,
+          `Vitória contra ${defeatedEnemy.name} (ND ${defeatedEnemy.ndLabel || '1'})! +${gainedXp} XP, +${defeatedEnemy.gold} Ouro`,
         ];
 
-        // Carta O Cometa ativa: concede +1 Nível completo instantaneamente!
         if (updatedFlags.comet_active) {
           updatedFlags.comet_active = false;
           updatedPlayer.xp += updatedPlayer.xpToNext;
           victoryNotes.push(`☄️ Profecia d'O Cometa cumprida: +1 Nível extra!`);
         }
 
-        // Derrotar um Chefe purifica maldições como Euríale
         if (defeatedEnemy.isBoss && updatedPlayer.curses?.length > 0) {
           updatedPlayer.curses = [];
           victoryNotes.push(`✨ Maldição dissipada pelo triunfo!`);
         }
 
-        // Passiva do Guardião Solar + Bênção de Ferimentos Fechados
         let healPct = updatedPlayer.classInfo.id === 'paladin' ? 0.15 : 0;
         getBlessingObjects(updatedPlayer).forEach((bl) => {
           if (bl.victoryHealPct) healPct += bl.victoryHealPct;
         });
         if (healPct > 0) {
-          const heal = Math.round(eff.maxHp * healPct);
+          const heal = Math.max(1, Math.round(eff.maxHp * healPct));
           updatedPlayer.hp = Math.min(eff.maxHp, updatedPlayer.hp + heal);
           victoryNotes.push(`Cura pós-batalha: +${heal} HP`);
         }
 
-        // Chance de saque de Poções e Relíquias do Capítulo 7
+        // Drops de Poções
         if (defeatedEnemy.isBoss || Math.random() < 0.36) {
           const dropPool =
             (defeatedEnemy.ndValue || 0) >= 3 || defeatedEnemy.isBoss
@@ -2626,12 +2790,14 @@ export const useGameStore = create(
         }
 
         if (defeatedEnemy.isBoss && Math.random() < 0.65) {
-          const relRes = grantRelicToPlayer(updatedPlayer);
+          const relRes = grantRelicToPlayer(updatedPlayer, maxRelics);
           updatedPlayer = relRes.updatedPlayer;
           victoryNotes.push(`Relíquia saqueada: ${relRes.relic.name}!`);
         }
 
-        // Chance balanceada de Drop de Armadura (Elmo, Peitoral ou Botas) por Monstros!
+        const ndVal = defeatedEnemy.ndValue || 0.25;
+
+        // Drop de Armadura
         const armorDropChance = defeatedEnemy.isBoss
           ? 0.5
           : ndVal >= 4
@@ -2648,8 +2814,7 @@ export const useGameStore = create(
           victoryNotes.push(formatArmorDropNote(aRes, '🛡️ Drop de Armadura'));
         }
 
-        // Chance balanceada de Drop de Arma Mágica (escalada por ND e nível)
-        const ndVal = defeatedEnemy.ndValue || 0.25;
+        // Drop de Arma
         const weaponDropChance = defeatedEnemy.isBoss
           ? 0.45
           : ndVal >= 4
@@ -2675,6 +2840,34 @@ export const useGameStore = create(
           );
         }
 
+        const nextStatsSummary = {
+          ...statsSummary,
+          battlesWon: statsSummary.battlesWon + 1,
+        };
+
+        // Consagrar Vitória sobre Malakor no Salão das Lendas!
+        let nextLegacy = legacy;
+        if (defeatedEnemy.id === 'malakor_eclipse') {
+          finalPlayer.defeatedMalakor = true;
+          const legacyRes = buildUpdatedLegacyAfterRun({
+            legacy,
+            player: finalPlayer,
+            statsSummary: nextStatsSummary,
+            status: 'victory',
+            causeText: 'Derrotou Malakor e restaurou a Aurora de Eldoria!',
+            alreadyClaimedPoints: finalPlayer.legacyClaimedPoints || 0,
+          });
+          nextLegacy = legacyRes.nextLegacy;
+          finalPlayer.legacyClaimedPoints =
+            (finalPlayer.legacyClaimedPoints || 0) + legacyRes.earnedNow;
+          finalPlayer.countedVictoryInLegacy = true;
+          if (legacyRes.earnedNow > 0) {
+            victoryNotes.push(
+              `🏛️ +${legacyRes.earnedNow} Selos de Legado conquistados!`
+            );
+          }
+        }
+
         const targetSceneId = pendingSceneId || currentSceneId;
         const nextSceneObj = pendingSceneId
           ? buildScene(targetSceneId, {
@@ -2698,22 +2891,20 @@ export const useGameStore = create(
           {
             id: Date.now(),
             title: defeatedEnemy.isBoss ? 'Triunfo Lendário' : 'Batalha Vencida',
-            text: `Você derrotou ${defeatedEnemy.name} (${defeatedEnemy.creatureType || 'Inimigo'}) e conquistou ${defeatedEnemy.xp} XP e ${defeatedEnemy.gold} Ouro.`,
+            text: `Você derrotou ${defeatedEnemy.name} (${defeatedEnemy.creatureType || 'Inimigo'}) e conquistou ${gainedXp} XP e ${defeatedEnemy.gold} Ouro.`,
           },
         ];
 
         set({
           player: finalPlayer,
+          legacy: nextLegacy,
           flags: updatedFlags,
           battle: null,
           currentSceneId: targetSceneId,
           currentScene: nextSceneObj,
           pendingSceneId: null,
           journal: updatedJournal,
-          statsSummary: {
-            ...statsSummary,
-            battlesWon: statsSummary.battlesWon + 1,
-          },
+          statsSummary: nextStatsSummary,
           lastOutcome: {
             type: 'success',
             text: victoryNotes.join(' • '),
@@ -2722,7 +2913,7 @@ export const useGameStore = create(
         });
       },
 
-      // 4. Investir Ponto na Árvore de Habilidades da Classe
+      // 4. Investir Ponto na Árvore de Habilidades
       investSkillTreeNode: (nodeId) => {
         const { player, phase } = get();
         if (!player || (player.skillPoints || 0) <= 0) return;
@@ -2854,14 +3045,14 @@ export const useGameStore = create(
 
       openSkillTreeModal: () => {
         const currentPhase = get().phase;
-        if (['story', 'inventory', 'shop'].includes(currentPhase)) {
+        if (['story', 'inventory', 'shop', 'legacy'].includes(currentPhase)) {
           set({ phase: 'levelup' });
         }
       },
 
       openInventoryModal: () => {
         const currentPhase = get().phase;
-        if (['story', 'levelup', 'shop'].includes(currentPhase)) {
+        if (['story', 'levelup', 'shop', 'legacy'].includes(currentPhase)) {
           set({ phase: 'inventory' });
         }
       },
@@ -2874,7 +3065,7 @@ export const useGameStore = create(
 
       openShopModal: () => {
         const currentPhase = get().phase;
-        if (['story', 'inventory', 'levelup'].includes(currentPhase)) {
+        if (['story', 'inventory', 'levelup', 'legacy'].includes(currentPhase)) {
           set({ phase: 'shop' });
         }
       },
@@ -2885,7 +3076,40 @@ export const useGameStore = create(
         }
       },
 
+      openLegacyModal: () => {
+        const currentPhase = get().phase;
+        if (
+          ['story', 'inventory', 'shop', 'levelup'].includes(currentPhase)
+        ) {
+          set({ phase: 'legacy' });
+        }
+      },
+
+      closeLegacyModal: () => {
+        if (get().phase === 'legacy') {
+          set({ phase: 'story' });
+        }
+      },
+
+      // Encerra a run atual preservando o Legado & registrando no Salão das Lendas se o herói já progrediu!
       resetGame: () => {
+        const { player, statsSummary, legacy, phase } = get();
+        let nextLegacy = legacy || { ...DEFAULT_LEGACY_STATE };
+
+        if (player && phase !== 'gameover') {
+          const legacyRes = buildUpdatedLegacyAfterRun({
+            legacy: nextLegacy,
+            player,
+            statsSummary,
+            status: player.defeatedMalakor ? 'victory' : 'retired',
+            causeText: player.defeatedMalakor
+              ? 'Aposentou-se como Campeão da Aurora'
+              : 'Encerrou a jornada nas terras de Eldoria',
+            alreadyClaimedPoints: player.legacyClaimedPoints || 0,
+          });
+          nextLegacy = legacyRes.nextLegacy;
+        }
+
         set({
           phase: 'creation',
           player: null,
@@ -2900,11 +3124,12 @@ export const useGameStore = create(
           journal: [],
           battle: null,
           statsSummary: { battlesWon: 0, choicesMade: 0 },
+          legacy: nextLegacy,
         });
       },
     }),
     {
-      name: 'cronicas-eldoria-save-v2',
+      name: 'cronicas-eldoria-save-v3',
     }
   )
 );

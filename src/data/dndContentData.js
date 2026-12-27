@@ -83,11 +83,11 @@ export const MAGIC_WEAPONS = [
     type: 'Berserker • Duas Mãos',
     scalingStat: 'str',
     description:
-      'Montante temperada com runas de prontidão que mantém os instintos do Berserker sempre alertas (+2 dano extra).',
-    bonuses: { str: 9, def: 1, maxHp: 12, int: 0, dex: 1, maxMp: 0, critChance: 4 },
+      'Montante temperada com runas de prontidão que mantém os instintos do Berserker sempre alertas (+1 dano extra).',
+    bonuses: { str: 3, def: 0, maxHp: 3, int: 0, dex: 0, maxMp: 0, critChance: 4 },
     flavorVerb: 'desfere um talho alerta com a Montante +1',
     magicPassive: {
-      bonusFlatDmg: 2,
+      bonusFlatDmg: 1,
     },
   },
   {
@@ -102,11 +102,11 @@ export const MAGIC_WEAPONS = [
     type: 'Berserker • Machado Raro',
     scalingStat: 'str',
     description:
-      'Machado pesado forjado nas terras bárbaras: amplia sua vitalidade máxima em batalha e causa +4 de dano bruto.',
-    bonuses: { str: 11, def: 1, maxHp: 22, int: 0, dex: 2, maxMp: 0, critChance: 6 },
+      'Machado pesado forjado nas terras bárbaras: amplia sua vitalidade máxima em batalha e causa +1 de dano bruto.',
+    bonuses: { str: 4, def: 1, maxHp: 5, int: 0, dex: 1, maxMp: 0, critChance: 6 },
     flavorVerb: 'parte escudos com o Machado Feroz do Berserker',
     magicPassive: {
-      bonusFlatDmg: 4,
+      bonusFlatDmg: 1,
     },
   },
   {
@@ -122,11 +122,11 @@ export const MAGIC_WEAPONS = [
     scalingStat: 'str',
     description:
       'Lâmina serrilhada encantada: feridas abertas não estancam facilmente, com 55% de chance de Sangramento profundo.',
-    bonuses: { str: 13, def: 2, maxHp: 25, int: 0, dex: 2, maxMp: 0, critChance: 10 },
+    bonuses: { str: 5, def: 1, maxHp: 7, int: 0, dex: 1, maxMp: 0, critChance: 10 },
     flavorVerb: 'rasga com fúria usando a Montante do Sangramento',
     magicPassive: {
-      bonusFlatDmg: 4,
-      procStatus: { type: 'bleed', chance: 0.55, duration: 3, dotDamage: 7 },
+      bonusFlatDmg: 2,
+      procStatus: { type: 'bleed', chance: 0.55, duration: 3, dotDamage: 2 },
     },
   },
   {
@@ -141,13 +141,13 @@ export const MAGIC_WEAPONS = [
     type: 'Berserker • Relíquia Lendária',
     scalingStat: 'str',
     description:
-      'Lâmina lendária de gume absoluto capaz de fender qualquer armadura (+7 dano letal e drena +8 HP em críticos).',
-    bonuses: { str: 16, def: 3, maxHp: 32, int: 0, dex: 3, maxMp: 5, critChance: 16 },
+      'Lâmina lendária de gume absoluto capaz de fender qualquer armadura (+3 dano letal e drena +3 HP em críticos).',
+    bonuses: { str: 6, def: 1, maxHp: 10, int: 0, dex: 1, maxMp: 2, critChance: 15 },
     flavorVerb: 'executa um corte vorpal devastador',
     magicPassive: {
-      bonusFlatDmg: 7,
-      lifestealOnHit: 2,
-      lifestealOnCrit: 8,
+      bonusFlatDmg: 3,
+      lifestealOnHit: 1,
+      lifestealOnCrit: 3,
     },
   },
 
@@ -164,11 +164,11 @@ export const MAGIC_WEAPONS = [
     type: 'Guerreiro • Espada e Escudo',
     scalingStat: 'str',
     description:
-      'Escudo gravado com um olho vigilante eterno: reforça sua postura defensiva (+6 Escudo inicial em batalha).',
-    bonuses: { str: 6, def: 6, maxHp: 18, int: 0, dex: 2, maxMp: 5, critChance: 2 },
+      'Escudo gravado com um olho vigilante eterno: reforça sua postura defensiva (+3 Escudo inicial em batalha).',
+    bonuses: { str: 2, def: 2, maxHp: 5, int: 0, dex: 1, maxMp: 1, critChance: 2 },
     flavorVerb: 'avança em guarda com o Escudo Sentinela',
     magicPassive: {
-      battleStartShield: 6,
+      battleStartShield: 3,
     },
   },
   {
@@ -183,12 +183,12 @@ export const MAGIC_WEAPONS = [
     type: 'Guerreiro • Espada Ígnea',
     scalingStat: 'str',
     description:
-      'Labaredas irrompem da lâmina ao comando do portador, causando +4 de dano de fogo e 35% de chance de Queimadura.',
-    bonuses: { str: 8, def: 7, maxHp: 22, int: 0, dex: 1, maxMp: 5, critChance: 4 },
+      'Labaredas irrompem da lâmina ao comando do portador, causando +1 de dano de fogo e 35% de chance de Queimadura.',
+    bonuses: { str: 3, def: 3, maxHp: 6, int: 0, dex: 1, maxMp: 2, critChance: 4 },
     flavorVerb: 'corta em chamas com a Língua Flamejante',
     magicPassive: {
-      bonusFlatDmg: 4,
-      procStatus: { type: 'burn', chance: 0.35, duration: 2, dotDamage: 8 },
+      bonusFlatDmg: 1,
+      procStatus: { type: 'burn', chance: 0.35, duration: 2, dotDamage: 2 },
     },
   },
   {
@@ -203,11 +203,11 @@ export const MAGIC_WEAPONS = [
     type: 'Guerreiro • Lâmina Glacial',
     scalingStat: 'str',
     description:
-      'Forjada em aço ártico ancestral: causa +5 de dano glacial e tem 35% de chance de Enfraquecer o inimigo.',
-    bonuses: { str: 10, def: 9, maxHp: 28, int: 0, dex: 2, maxMp: 10, critChance: 5 },
+      'Forjada em aço ártico ancestral: causa +2 de dano glacial e tem 35% de chance de Enfraquecer o inimigo.',
+    bonuses: { str: 4, def: 4, maxHp: 8, int: 0, dex: 1, maxMp: 3, critChance: 5 },
     flavorVerb: 'congela o avanço inimigo com a Marca Gélida',
     magicPassive: {
-      bonusFlatDmg: 5,
+      bonusFlatDmg: 2,
       procStatus: { type: 'weaken', chance: 0.35, duration: 2 },
     },
   },
@@ -223,12 +223,12 @@ export const MAGIC_WEAPONS = [
     type: 'Guerreiro • Relíquia Lendária',
     scalingStat: 'str',
     description:
-      'Relíquia máxima dos campeões da muralha: concede +16 de Escudo inicial em toda luta e +5 de dano.',
-    bonuses: { str: 13, def: 12, maxHp: 38, int: 0, dex: 2, maxMp: 12, critChance: 6 },
+      'Relíquia máxima dos campeões da muralha: concede +6 de Escudo inicial em toda luta e +2 de dano.',
+    bonuses: { str: 5, def: 5, maxHp: 11, int: 0, dex: 1, maxMp: 3, critChance: 6 },
     flavorVerb: 'investe inabalável com a Espada Defensora',
     magicPassive: {
-      battleStartShield: 16,
-      bonusFlatDmg: 5,
+      battleStartShield: 6,
+      bonusFlatDmg: 2,
     },
   },
 
@@ -245,12 +245,11 @@ export const MAGIC_WEAPONS = [
     type: 'Arcanista • Foco Arcano',
     scalingStat: 'int',
     description:
-      'Foco rúnico de batalha que amplia a precisão de magias ofensivas (+2 dano extra e +1 MP por ataque).',
-    bonuses: { str: 0, def: 2, maxHp: 5, int: 9, dex: 2, maxMp: 24, critChance: 4 },
+      'Foco rúnico de batalha que amplia a precisão de magias ofensivas (+1 dano extra).',
+    bonuses: { str: 0, def: 1, maxHp: 2, int: 3, dex: 1, maxMp: 6, critChance: 4 },
     flavorVerb: 'dispara feixes arcanos com a Varinha de Guerra',
     magicPassive: {
-      bonusFlatDmg: 2,
-      bonusMpOnAttack: 1,
+      bonusFlatDmg: 1,
     },
   },
   {
@@ -265,12 +264,12 @@ export const MAGIC_WEAPONS = [
     type: 'Arcanista • Cajado Elemental',
     scalingStat: 'int',
     description:
-      'Entalhado em madeira vulcânica incandescente (+4 dano ígneo e 30% de Queimadura nos ataques básicos).',
-    bonuses: { str: 0, def: 3, maxHp: 12, int: 11, dex: 2, maxMp: 30, critChance: 5 },
+      'Entalhado em madeira vulcânica incandescente (+1 dano ígneo e 30% de Queimadura nos ataques básicos).',
+    bonuses: { str: 0, def: 1, maxHp: 4, int: 4, dex: 1, maxMp: 8, critChance: 5 },
     flavorVerb: 'incinera o ar com o Cajado do Fogo',
     magicPassive: {
-      bonusFlatDmg: 4,
-      procStatus: { type: 'burn', chance: 0.3, duration: 2, dotDamage: 8 },
+      bonusFlatDmg: 1,
+      procStatus: { type: 'burn', chance: 0.3, duration: 2, dotDamage: 2 },
     },
   },
   {
@@ -285,13 +284,13 @@ export const MAGIC_WEAPONS = [
     type: 'Arcanista • Cajado Épico',
     scalingStat: 'int',
     description:
-      'Cajado épico da Torre Astral: reduz o custo de habilidades em -2 MP e regenera +2 MP extra nos ataques básicos.',
-    bonuses: { str: 0, def: 5, maxHp: 20, int: 13, dex: 2, maxMp: 38, critChance: 6 },
+      'Cajado épico da Torre Astral: reduz o custo de habilidades em -1 MP e regenera +1 MP extra nos ataques básicos.',
+    bonuses: { str: 0, def: 2, maxHp: 6, int: 5, dex: 1, maxMp: 10, critChance: 6 },
     flavorVerb: 'descarrega poder puro com o Cajado do Poder',
     magicPassive: {
-      mpCostReduction: 2,
-      bonusMpOnAttack: 2,
-      bonusFlatDmg: 4,
+      mpCostReduction: 1,
+      bonusMpOnAttack: 1,
+      bonusFlatDmg: 2,
     },
   },
   {
@@ -306,13 +305,13 @@ export const MAGIC_WEAPONS = [
     type: 'Arcanista • Relíquia Lendária',
     scalingStat: 'int',
     description:
-      'Artefato supremo do conclave arcano (-3 MP nos custos, +4 MP por ataque e +6 de dano místico!).',
-    bonuses: { str: 0, def: 6, maxHp: 28, int: 16, dex: 3, maxMp: 50, critChance: 10 },
+      'Artefato supremo do conclave arcano (-1 MP nos custos, +2 MP por ataque e +3 de dano místico!).',
+    bonuses: { str: 0, def: 2, maxHp: 8, int: 6, dex: 1, maxMp: 14, critChance: 10 },
     flavorVerb: 'invoca poder cataclísmico pelo Cajado dos Magos',
     magicPassive: {
-      mpCostReduction: 3,
-      bonusMpOnAttack: 4,
-      bonusFlatDmg: 6,
+      mpCostReduction: 1,
+      bonusMpOnAttack: 2,
+      bonusFlatDmg: 3,
     },
   },
 
@@ -331,10 +330,10 @@ export const MAGIC_WEAPONS = [
     scalingStat: 'int',
     description:
       'Tratado necromântico encadernado em pergaminho cinzento: fortalece rituais de invocação e reserva de Éter.',
-    bonuses: { str: 0, def: 2, maxHp: 14, int: 9, dex: 0, maxMp: 28, critChance: 0 },
+    bonuses: { str: 0, def: 1, maxHp: 4, int: 3, dex: 0, maxMp: 7, critChance: 0 },
     flavorVerb: 'canaliza ecos fúnebres pelo Códice Ósseo',
     magicPassive: {
-      bonusFlatDmg: 2,
+      bonusFlatDmg: 1,
     },
   },
   {
@@ -350,11 +349,11 @@ export const MAGIC_WEAPONS = [
     type: 'Necromante • Tomo Raro',
     scalingStat: 'int',
     description:
-      'Tomo encadernado em ossos antigos: comanda Esqueletos, causa +4 de dano necrótico e 35% de chance de Enfraquecer.',
-    bonuses: { str: 0, def: 3, maxHp: 18, int: 11, dex: 0, maxMp: 32, critChance: 0 },
+      'Tomo encadernado em ossos antigos: comanda Esqueletos, causa +1 de dano necrótico e 35% de chance de Enfraquecer.',
+    bonuses: { str: 0, def: 1, maxHp: 5, int: 4, dex: 0, maxMp: 9, critChance: 0 },
     flavorVerb: 'projeta miasma necrótico com o Grimório do Definhamento',
     magicPassive: {
-      bonusFlatDmg: 4,
+      bonusFlatDmg: 1,
       procStatus: { type: 'weaken', chance: 0.35, duration: 2 },
     },
   },
@@ -372,12 +371,12 @@ export const MAGIC_WEAPONS = [
     scalingStat: 'int',
     description:
       'Grimório épico das criptas reais: cada Esqueleto causa +1 de dano extra e reduz o custo de magias em -1 MP.',
-    bonuses: { str: 0, def: 4, maxHp: 22, int: 13, dex: 1, maxMp: 40, critChance: 5 },
+    bonuses: { str: 0, def: 2, maxHp: 7, int: 5, dex: 1, maxMp: 11, critChance: 5 },
     flavorVerb: 'liberta espectros famintos do Tomo das Almas',
     magicPassive: {
       bonusMinionDmg: 1,
       mpCostReduction: 1,
-      bonusFlatDmg: 3,
+      bonusFlatDmg: 1,
     },
   },
   {
@@ -393,13 +392,13 @@ export const MAGIC_WEAPONS = [
     type: 'Necromante • Relíquia Sombria',
     scalingStat: 'int',
     description:
-      'Relíquia proibida dos senhores mortos-vivos: ergue +1 Esqueleto grátis no início da luta e lacaios causam +2 de dano!',
-    bonuses: { str: 0, def: 5, maxHp: 28, int: 16, dex: 2, maxMp: 48, critChance: 8 },
+      'Relíquia proibida dos senhores mortos-vivos: ergue +1 Esqueleto grátis no início da luta e lacaios causam +1 de dano!',
+    bonuses: { str: 0, def: 2, maxHp: 9, int: 6, dex: 1, maxMp: 14, critChance: 8 },
     flavorVerb: 'entoa segredos proibidos do Tomo da Língua Quieta',
     magicPassive: {
       freeStartMinion: 1,
-      bonusMinionDmg: 2,
-      mpCostReduction: 2,
+      bonusMinionDmg: 1,
+      mpCostReduction: 1,
     },
   },
 
@@ -416,11 +415,11 @@ export const MAGIC_WEAPONS = [
     type: 'Ladino • Adagas Incomuns',
     scalingStat: 'dex',
     description:
-      'Lâminas leves encantadas que ampliam seus reflexos furtivos e precisão nos pontos vitais (+2 dano extra).',
-    bonuses: { str: 2, def: 1, maxHp: 8, int: 0, dex: 8, maxMp: 8, critChance: 13 },
+      'Lâminas leves encantadas que ampliam seus reflexos furtivos e precisão nos pontos vitais (+1 dano extra).',
+    bonuses: { str: 1, def: 0, maxHp: 2, int: 0, dex: 3, maxMp: 2, critChance: 12 },
     flavorVerb: 'golpeia num piscar de olhos com as Adagas da Vigilância',
     magicPassive: {
-      bonusFlatDmg: 2,
+      bonusFlatDmg: 1,
     },
   },
   {
@@ -436,10 +435,10 @@ export const MAGIC_WEAPONS = [
     scalingStat: 'dex',
     description:
       'Lâminas serrilhadas negras que secretam toxina letal com 45% de chance de aplicar Veneno nos ataques básicos.',
-    bonuses: { str: 3, def: 1, maxHp: 12, int: 0, dex: 10, maxMp: 10, critChance: 15 },
+    bonuses: { str: 1, def: 1, maxHp: 4, int: 0, dex: 4, maxMp: 3, critChance: 14 },
     flavorVerb: 'perfura silenciosamente com as Adagas de Veneno',
     magicPassive: {
-      procStatus: { type: 'poison', chance: 0.45, duration: 3, dotDamage: 8 },
+      procStatus: { type: 'poison', chance: 0.45, duration: 3, dotDamage: 2 },
     },
   },
   {
@@ -454,11 +453,11 @@ export const MAGIC_WEAPONS = [
     type: 'Ladino • Lâminas Épicas',
     scalingStat: 'dex',
     description:
-      'Punhais encantados que flutuam nas sombras atacando em sincronia (+5 dano ágil extra e +17% Crítico).',
-    bonuses: { str: 4, def: 2, maxHp: 16, int: 0, dex: 12, maxMp: 14, critChance: 17 },
+      'Punhais encantados que flutuam nas sombras atacando em sincronia (+2 dano ágil extra e +16% Crítico).',
+    bonuses: { str: 1, def: 1, maxHp: 5, int: 0, dex: 5, maxMp: 4, critChance: 16 },
     flavorVerb: 'executa uma dança de cortes com os Punhais Dançarinos',
     magicPassive: {
-      bonusFlatDmg: 5,
+      bonusFlatDmg: 2,
     },
   },
 
@@ -475,11 +474,11 @@ export const MAGIC_WEAPONS = [
     type: 'Arqueiro • Arco Incomum',
     scalingStat: 'dex',
     description:
-      'Arco élfico perfeitamente balanceado cuja corda encantada adiciona +2 de dano perfurante a cada flecha.',
-    bonuses: { str: 3, def: 1, maxHp: 8, int: 1, dex: 7, maxMp: 6, critChance: 11 },
+      'Arco élfico perfeitamente balanceado cuja corda encantada adiciona +1 de dano perfurante a cada flecha.',
+    bonuses: { str: 1, def: 0, maxHp: 3, int: 0, dex: 3, maxMp: 2, critChance: 10 },
     flavorVerb: 'dispara com precisão usando o Arco Élfico +1',
     magicPassive: {
-      bonusFlatDmg: 2,
+      bonusFlatDmg: 1,
     },
   },
   {
@@ -494,11 +493,11 @@ export const MAGIC_WEAPONS = [
     type: 'Arqueiro • Arco Raro',
     scalingStat: 'dex',
     description:
-      'Arco rúnico dos patrulheiros reais: concede +4 de dano perfurante extra e +13% de Chance Crítica.',
-    bonuses: { str: 4, def: 1, maxHp: 12, int: 1, dex: 10, maxMp: 10, critChance: 13 },
+      'Arco rúnico dos patrulheiros reais: concede +1 de dano perfurante extra e +13% de Chance Crítica.',
+    bonuses: { str: 1, def: 1, maxHp: 4, int: 0, dex: 4, maxMp: 3, critChance: 13 },
     flavorVerb: 'dispara uma flecha veloz com o Arco da Caçada Selvagem',
     magicPassive: {
-      bonusFlatDmg: 4,
+      bonusFlatDmg: 1,
     },
   },
   {
@@ -514,7 +513,7 @@ export const MAGIC_WEAPONS = [
     scalingStat: 'dex',
     description:
       '"Morte rápida aos meus inimigos": +16% Crítico e +22% de dano contra Chefes e inimigos de alto desafio.',
-    bonuses: { str: 4, def: 2, maxHp: 16, int: 2, dex: 12, maxMp: 15, critChance: 16 },
+    bonuses: { str: 2, def: 1, maxHp: 5, int: 1, dex: 5, maxMp: 4, critChance: 16 },
     flavorVerb: 'dispara uma flecha juramentada com o Arco do Juramento',
     magicPassive: {
       swornEnemyBonusPct: 0.22,
@@ -532,13 +531,13 @@ export const MAGIC_WEAPONS = [
     type: 'Arqueiro • Relíquia Lendária',
     scalingStat: 'dex',
     description:
-      'Arco celestial lendário cujas flechas luminosas causam +6 dano, +25% contra Chefes e 35% de Queimadura Solar!',
-    bonuses: { str: 6, def: 3, maxHp: 24, int: 2, dex: 15, maxMp: 20, critChance: 20 },
+      'Arco celestial lendário cujas flechas luminosas causam +2 dano, +25% contra Chefes e 35% de Queimadura Solar!',
+    bonuses: { str: 2, def: 1, maxHp: 8, int: 1, dex: 6, maxMp: 5, critChance: 18 },
     flavorVerb: 'rasga os céus com uma flecha do Arco Solar do Extermínio',
     magicPassive: {
-      bonusFlatDmg: 6,
+      bonusFlatDmg: 2,
       swornEnemyBonusPct: 0.25,
-      procStatus: { type: 'burn', chance: 0.35, duration: 2, dotDamage: 9 },
+      procStatus: { type: 'burn', chance: 0.35, duration: 2, dotDamage: 3 },
     },
   },
 
@@ -556,7 +555,7 @@ export const MAGIC_WEAPONS = [
     scalingStat: 'str',
     description:
       'Maça consagrada que emite ondas de autoridade divina com 25% de chance de Enfraquecer o inimigo.',
-    bonuses: { str: 7, def: 5, maxHp: 18, int: 4, dex: 0, maxMp: 12, critChance: 2 },
+    bonuses: { str: 3, def: 2, maxHp: 5, int: 1, dex: 0, maxMp: 3, critChance: 2 },
     flavorVerb: 'golpeia com brilho solene usando a Maça da Providência',
     magicPassive: {
       procStatus: { type: 'weaken', chance: 0.25, duration: 2 },
@@ -574,12 +573,12 @@ export const MAGIC_WEAPONS = [
     type: 'Paladino • Arma Radiante',
     scalingStat: 'str',
     description:
-      'Forjada em ouro radiante para expurgar as trevas, causando +9 de dano extra contra Mortos-Vivos e Corruptores.',
-    bonuses: { str: 9, def: 6, maxHp: 22, int: 5, dex: 0, maxMp: 16, critChance: 4 },
+      'Forjada em ouro radiante para expurgar as trevas, causando +3 de dano extra contra Mortos-Vivos e Corruptores.',
+    bonuses: { str: 4, def: 2, maxHp: 6, int: 2, dex: 0, maxMp: 4, critChance: 4 },
     flavorVerb: 'expurga as sombras com a Maça da Ruptura Solar',
     magicPassive: {
       slayerTypes: ['Morto-Vivo', 'Corruptor'],
-      slayerBonus: 9,
+      slayerBonus: 3,
     },
   },
   {
@@ -594,12 +593,12 @@ export const MAGIC_WEAPONS = [
     type: 'Paladino • Martelo Épico',
     scalingStat: 'str',
     description:
-      'Martelo de guerra épico dos templos da montanha: concede +8 Escudo Sagrado inicial e +5 dano concussivo.',
-    bonuses: { str: 11, def: 7, maxHp: 28, int: 6, dex: 0, maxMp: 20, critChance: 5 },
+      'Martelo de guerra épico dos templos da montanha: concede +4 Escudo Sagrado inicial e +2 dano concussivo.',
+    bonuses: { str: 5, def: 3, maxHp: 8, int: 2, dex: 0, maxMp: 5, critChance: 5 },
     flavorVerb: 'esmaga com poder ancestral do Aniquilador Consagrado',
     magicPassive: {
-      battleStartShield: 8,
-      bonusFlatDmg: 5,
+      battleStartShield: 4,
+      bonusFlatDmg: 2,
     },
   },
   {
@@ -614,11 +613,11 @@ export const MAGIC_WEAPONS = [
     type: 'Paladino • Relíquia Lendária',
     scalingStat: 'str',
     description:
-      'Relíquia sagrada das tempestades: +6 dano trovejante e cada ataque básico tem 30% de chance de Atordoar!',
-    bonuses: { str: 14, def: 9, maxHp: 36, int: 7, dex: 0, maxMp: 24, critChance: 8 },
+      'Relíquia sagrada das tempestades: +3 dano trovejante e cada ataque básico tem 30% de chance de Atordoar!',
+    bonuses: { str: 6, def: 3, maxHp: 10, int: 3, dex: 0, maxMp: 6, critChance: 8 },
     flavorVerb: 'desfere um julgamento trovejante com o Martelo dos Trovões',
     magicPassive: {
-      bonusFlatDmg: 6,
+      bonusFlatDmg: 3,
       procStatus: { type: 'stun', chance: 0.3, duration: 1 },
     },
   },
@@ -636,11 +635,11 @@ export const MAGIC_WEAPONS = [
     type: 'Pacto Quebrado • Lâmina Incomum',
     scalingStat: 'str',
     description:
-      'Habitada por um espírito rancoroso que adiciona +2 de dano sombrio implacável a cada golpe.',
-    bonuses: { str: 6, def: 7, maxHp: 22, int: 5, dex: 0, maxMp: 12, critChance: 3 },
+      'Habitada por um espírito rancoroso que adiciona +1 de dano sombrio implacável a cada golpe.',
+    bonuses: { str: 2, def: 3, maxHp: 6, int: 2, dex: 0, maxMp: 3, critChance: 3 },
     flavorVerb: 'golpeia com rancor empunhando a Espada da Vingança',
     magicPassive: {
-      bonusFlatDmg: 2,
+      bonusFlatDmg: 1,
     },
   },
   {
@@ -655,12 +654,12 @@ export const MAGIC_WEAPONS = [
     type: 'Pacto Quebrado • Espada Rara',
     scalingStat: 'str',
     description:
-      'Aço negro faminto por vitalidade: drena +5 HP por ataque básico (ou +10 HP em acertos críticos).',
-    bonuses: { str: 8, def: 7, maxHp: 24, int: 6, dex: 1, maxMp: 16, critChance: 5 },
+      'Aço negro faminto por vitalidade: drena +1 HP por ataque básico (ou +3 HP em acertos críticos).',
+    bonuses: { str: 3, def: 3, maxHp: 7, int: 2, dex: 0, maxMp: 4, critChance: 5 },
     flavorVerb: 'suga a vitalidade inimiga com a Espada do Furto de Vidas',
     magicPassive: {
-      lifestealOnHit: 5,
-      lifestealOnCrit: 10,
+      lifestealOnHit: 1,
+      lifestealOnCrit: 3,
     },
   },
   {
@@ -675,12 +674,12 @@ export const MAGIC_WEAPONS = [
     type: 'Pacto Quebrado • Espada Épica',
     scalingStat: 'str',
     description:
-      'Lâmina necrótica épica dos cavaleiros caídos (+5 dano extra e 40% de chance de Sangramento).',
-    bonuses: { str: 11, def: 8, maxHp: 28, int: 8, dex: 1, maxMp: 20, critChance: 8 },
+      'Lâmina necrótica épica dos cavaleiros caídos (+2 dano extra e 40% de chance de Sangramento).',
+    bonuses: { str: 4, def: 3, maxHp: 8, int: 3, dex: 1, maxMp: 5, critChance: 8 },
     flavorVerb: 'ceifa essências com a Ladra das Nove Vidas',
     magicPassive: {
-      bonusFlatDmg: 5,
-      procStatus: { type: 'bleed', chance: 0.4, duration: 3, dotDamage: 7 },
+      bonusFlatDmg: 2,
+      procStatus: { type: 'bleed', chance: 0.4, duration: 3, dotDamage: 2 },
     },
   },
   {
@@ -695,12 +694,12 @@ export const MAGIC_WEAPONS = [
     type: 'Pacto Quebrado • Relíquia Lendária',
     scalingStat: 'str',
     description:
-      'Armamento lendário do Pacto Quebrado: +12 Escudo Abissal inicial e +8 de dano sombrio em todo golpe!',
-    bonuses: { str: 13, def: 10, maxHp: 35, int: 10, dex: 2, maxMp: 26, critChance: 10 },
+      'Armamento lendário do Pacto Quebrado: +5 Escudo Abissal inicial e +3 de dano sombrio em todo golpe!',
+    bonuses: { str: 5, def: 4, maxHp: 11, int: 3, dex: 1, maxMp: 7, critChance: 10 },
     flavorVerb: 'fende a realidade com a Vingadora Profana do Perjuro',
     magicPassive: {
-      battleStartShield: 12,
-      bonusFlatDmg: 8,
+      battleStartShield: 5,
+      bonusFlatDmg: 3,
     },
   },
 ];
@@ -712,75 +711,75 @@ export const MAGIC_RELICS = [
     id: 'boots_elvenkind',
     name: 'Talismã dos Passos Silenciosos',
     rarity: 'incomum',
-    description: ' Torna seus movimentos quase inaudíveis: +3 DES e +15% de chance de escapar de batalhas.',
-    bonuses: { dex: 3 },
+    description: 'Torna seus movimentos quase inaudíveis: +1 DES e +15% de chance de escapar de batalhas.',
+    bonuses: { dex: 1 },
     fleeBonus: 0.15,
   },
   {
     id: 'gauntlets_ogre',
     name: 'Manoplas de Força do Ogro',
     rarity: 'incomum',
-    description: 'Manoplas de ferro encantado: +4 FOR e +10 HP Máx.',
-    bonuses: { str: 4, maxHp: 10 },
+    description: 'Manoplas de ferro encantado: +2 FOR e +3 HP Máx.',
+    bonuses: { str: 2, maxHp: 3 },
   },
   {
     id: 'headband_intellect',
     name: 'Tiara do Intelecto',
     rarity: 'incomum',
-    description: 'Filigrana arcana engastada com safira: +4 INT e +20 MP Máx.',
-    bonuses: { int: 4, maxMp: 20 },
+    description: 'Filigrana arcana engastada com safira: +2 INT e +5 MP Máx.',
+    bonuses: { int: 2, maxMp: 5 },
   },
   {
     id: 'bracers_archery',
     name: 'Braçadeiras do Falcão',
     rarity: 'incomum',
-    description: 'Protetores gravados em couro real: +3 DES e +6% de Crítico.',
-    bonuses: { dex: 3, critChance: 6 },
+    description: 'Protetores gravados em couro real: +1 DES e +6% de Crítico.',
+    bonuses: { dex: 1, critChance: 6 },
   },
   {
     id: 'ring_protection',
     name: 'Anel de Proteção',
     rarity: 'raro',
-    description: 'Desvia golpes letais com uma aura invisível: +3 DEF e +15 HP Máx.',
-    bonuses: { def: 3, maxHp: 15 },
+    description: 'Desvia golpes letais com uma aura invisível: +1 DEF e +4 HP Máx.',
+    bonuses: { def: 1, maxHp: 4 },
   },
   {
     id: 'amulet_health',
     name: 'Amuleto de Saúde',
     rarity: 'raro',
-    description: 'Pendente rubi pulsante de vigor ancestral: +35 HP Máx.',
-    bonuses: { maxHp: 35 },
+    description: 'Pendente rubi pulsante de vigor ancestral: +9 HP Máx.',
+    bonuses: { maxHp: 9 },
   },
   {
     id: 'cloak_displacement',
     name: 'Manto de Deslocamento',
     rarity: 'raro',
-    description: 'Projeta sua imagem ilusória a centímetros de distância: +12% de Esquiva em combate.',
-    bonuses: { dex: 2 },
+    description: 'Projeta sua imagem ilusória a centímetros de distância: +1 DES e +12% de Esquiva em combate.',
+    bonuses: { dex: 1 },
     dodgeBonus: 0.12,
   },
   {
     id: 'periapt_wound_closure',
     name: 'Periapto de Cicatrização',
     rarity: 'raro',
-    description: 'Estanca feridas magicamente: todas as Poções de Cura restauram +35% de Vida extra.',
-    bonuses: { maxHp: 12 },
+    description: 'Estanca feridas magicamente: +3 HP Máx e todas as Poções de Cura restauram +35% de Vida extra.',
+    bonuses: { maxHp: 3 },
     potionHealMult: 1.35,
   },
   {
     id: 'ring_regeneration',
     name: 'Anel de Regeneração',
     rarity: 'epico',
-    description: 'Restaura tecidos continuamente: regenera +5 HP ao final de todo turno em combate.',
-    bonuses: { maxHp: 15 },
-    turnRegenHp: 5,
+    description: 'Restaura tecidos continuamente: +4 HP Máx e regenera +2 HP ao final de todo turno em combate.',
+    bonuses: { maxHp: 4 },
+    turnRegenHp: 2,
   },
   {
     id: 'ioun_stone_mastery',
     name: 'Pedra Astral da Maestria',
     rarity: 'lendario',
-    description: 'Prisma místico que orbita sua cabeça: +2 em todos os atributos e +6% de Crítico.',
-    bonuses: { str: 2, int: 2, dex: 2, def: 2, maxHp: 15, maxMp: 15, critChance: 6 },
+    description: 'Prisma místico que orbita sua cabeça: +1 em todos os atributos, +5 HP/MP e +6% de Crítico.',
+    bonuses: { str: 1, int: 1, dex: 1, def: 1, maxHp: 5, maxMp: 5, critChance: 6 },
   },
 ];
 
@@ -788,40 +787,40 @@ export const SUPERNATURAL_BLESSINGS = [
   {
     id: 'blessing_health',
     name: 'Bênção da Saúde',
-    description: 'Vigor divino corre em suas veias (+25 HP Máx permanente).',
-    bonuses: { maxHp: 25 },
+    description: 'Vigor divino corre em suas veias (+7 HP Máx permanente).',
+    bonuses: { maxHp: 7 },
   },
   {
     id: 'blessing_protection',
     name: 'Bênção da Proteção',
-    description: 'Escudo astral perene (+2 DEF e inicia toda batalha com +10 de Escudo).',
-    bonuses: { def: 2 },
-    battleStartShield: 10,
+    description: 'Escudo astral perene (+1 DEF e inicia toda batalha com +4 de Escudo).',
+    bonuses: { def: 1 },
+    battleStartShield: 4,
   },
   {
     id: 'blessing_weapon',
     name: 'Bênção do Aprimoramento de Arma',
-    description: 'Sua arma reluz com encantamento celestial (+3 FOR, +3 INT e +3 DES).',
-    bonuses: { str: 3, int: 3, dex: 3 },
+    description: 'Sua arma reluz com encantamento celestial (+1 FOR, +1 INT e +1 DES).',
+    bonuses: { str: 1, int: 1, dex: 1 },
   },
   {
     id: 'blessing_understanding',
     name: 'Bênção da Compreensão',
-    description: 'Sabedoria e intelecto ampliados pelos planos superiores (+3 INT e +25 MP Máx).',
-    bonuses: { int: 3, maxMp: 25 },
+    description: 'Sabedoria e intelecto ampliados pelos planos superiores (+1 INT e +6 MP Máx).',
+    bonuses: { int: 1, maxMp: 6 },
   },
   {
     id: 'blessing_wound_closure',
     name: 'Bênção de Ferimentos Fechados',
-    description: 'Restaura automaticamente +10% do HP Máx ao vencer qualquer batalha.',
-    bonuses: { maxHp: 10 },
+    description: 'Concede +3 HP Máx e restaura +10% do HP Máx ao vencer qualquer batalha.',
+    bonuses: { maxHp: 3 },
     victoryHealPct: 0.1,
   },
   {
     id: 'blessing_valhalla',
     name: 'Bênção dos Campeões Eternos',
-    description: 'Fúria honrada dos guerreiros imortais (+2 FOR e +8% de Crítico).',
-    bonuses: { str: 2, critChance: 8 },
+    description: 'Fúria honrada dos guerreiros imortais (+1 FOR e +8% de Crítico).',
+    bonuses: { str: 1, critChance: 8 },
   },
 ];
 
@@ -838,7 +837,7 @@ export const DECK_OF_MANY_THINGS = [
     name: 'A Estrela',
     arcana: '⭐ Ascensão Astral',
     isGood: true,
-    summary: 'Seu atributo principal aumenta permanentemente em +2 pontos!',
+    summary: 'Seu atributo principal aumenta permanentemente em +1 ponto!',
   },
   {
     id: 'key',
@@ -859,14 +858,14 @@ export const DECK_OF_MANY_THINGS = [
     name: 'O Trono',
     arcana: '👑 Soberania',
     isGood: true,
-    summary: 'Autoridade digna da realeza (+15 HP Máx, +2 DEF permanentes e +80 Ouro)!',
+    summary: 'Autoridade digna da realeza (+4 HP Máx, +1 DEF permanentes e +80 Ouro)!',
   },
   {
     id: 'knight',
     name: 'O Cavaleiro',
     arcana: '🛡️ Espírito Juramentado',
     isGood: true,
-    summary: 'O espírito de um guardião leal funde sua técnica à sua (+3 FOR e +2 DEF permanentes)!',
+    summary: 'O espírito de um guardião leal funde sua técnica à sua (+1 FOR e +1 DEF permanentes)!',
   },
   {
     id: 'comet',
@@ -901,14 +900,14 @@ export const DECK_OF_MANY_THINGS = [
     name: 'Euríale',
     arcana: '🐍 Maldição da Medusa',
     isGood: false,
-    summary: 'Olhos petrificantes reduzem sua Defesa em -2 até purificar em um Santuário ou vencer um Chefe!',
+    summary: 'Olhos petrificantes reduzem sua Defesa em -1 até purificar em um Santuário ou vencer um Chefe!',
   },
   {
     id: 'fool',
     name: 'O Tolo',
     arcana: '🎭 Loucura Efêmera',
     isGood: false,
-    summary: 'Confusão drena até 50 XP acumulados no nível atual, mas deixa +20 MP astrais.',
+    summary: 'Confusão drena até 50 XP acumulados no nível atual, mas deixa +6 MP astrais.',
   },
 ];
 
@@ -990,8 +989,8 @@ export const DUNGEON_TRAPS = [
     description:
       'Uma laje falsa cede sob o menor peso, revelando um fosso profundo eriçado de estacas de ferro enferrujado!',
     stat: 'dex',
-    target: 11,
-    damageFail: 20,
+    target: 4,
+    damageFail: 6,
     xpSuccess: 40,
     goldSuccess: 30,
   },
@@ -1001,8 +1000,8 @@ export const DUNGEON_TRAPS = [
     description:
       'Fios de cobre quase invisíveis cruzam o corredor ligados a dezenas de orifícios nas esculturas laterais.',
     stat: 'dex',
-    target: 12,
-    damageFail: 18,
+    target: 5,
+    damageFail: 5,
     xpSuccess: 45,
     goldSuccess: 35,
   },
@@ -1012,8 +1011,8 @@ export const DUNGEON_TRAPS = [
     description:
       'Os olhos de rubi de um ídolo dracônico acendem-se enquanto runas de ignição aquecem o piso à frente.',
     stat: 'int',
-    target: 11,
-    damageFail: 22,
+    target: 4,
+    damageFail: 6,
     xpSuccess: 45,
     goldSuccess: 35,
   },
@@ -1023,8 +1022,8 @@ export const DUNGEON_TRAPS = [
     description:
       'Um estrondo sacode o teto inclinado: uma esfera maciça de granito desce esmagando tudo na galeria estreita!',
     stat: 'str',
-    target: 12,
-    damageFail: 24,
+    target: 5,
+    damageFail: 7,
     xpSuccess: 50,
     goldSuccess: 40,
   },
@@ -1034,8 +1033,8 @@ export const DUNGEON_TRAPS = [
     description:
       'Uma massa ácida esmeralda pulsa silenciosamente nas fissuras do teto acima de um esqueleto com equipamento.',
     stat: 'int',
-    target: 11,
-    damageFail: 17,
+    target: 4,
+    damageFail: 5,
     xpSuccess: 40,
     goldSuccess: 35,
   },

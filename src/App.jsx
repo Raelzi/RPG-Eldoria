@@ -1,5 +1,12 @@
 import React from 'react';
-import { BookOpen, Backpack, GitBranch, Shield, Store } from 'lucide-react';
+import {
+  BookOpen,
+  Backpack,
+  GitBranch,
+  Shield,
+  Store,
+  Crown,
+} from 'lucide-react';
 import { useGameStore } from './store/useGameStore';
 import CharacterCreation from './components/CharacterCreation';
 import PlayerSidebar from './components/PlayerSidebar';
@@ -8,17 +15,21 @@ import BattleView from './components/BattleView';
 import LevelUpModal from './components/LevelUpModal';
 import InventoryView from './components/InventoryView';
 import ShopView from './components/ShopView';
+import LegacyView from './components/LegacyView';
 import GameOverView from './components/GameOverView';
 
 export default function App() {
   const phase = useGameStore((s) => s.phase);
   const player = useGameStore((s) => s.player);
+  const legacyPoints = useGameStore((s) => s.legacy?.points || 0);
   const openInventoryModal = useGameStore((s) => s.openInventoryModal);
   const closeInventoryModal = useGameStore((s) => s.closeInventoryModal);
   const openShopModal = useGameStore((s) => s.openShopModal);
   const closeShopModal = useGameStore((s) => s.closeShopModal);
   const openSkillTreeModal = useGameStore((s) => s.openSkillTreeModal);
   const closeLevelUpModal = useGameStore((s) => s.closeLevelUpModal);
+  const openLegacyModal = useGameStore((s) => s.openLegacyModal);
+  const closeLegacyModal = useGameStore((s) => s.closeLegacyModal);
 
   if (phase === 'creation' || !player) {
     return (
@@ -39,14 +50,19 @@ export default function App() {
   const unseenCount =
     (player.unseenWeapons?.length || 0) + (player.unseenArmors?.length || 0);
   const skillPts = player.skillPoints || 0;
-  const showMainTabs = ['story', 'inventory', 'shop', 'levelup'].includes(
-    phase
-  );
+  const showMainTabs = [
+    'story',
+    'inventory',
+    'shop',
+    'levelup',
+    'legacy',
+  ].includes(phase);
 
   const goToStory = () => {
     if (phase === 'inventory') closeInventoryModal();
     if (phase === 'shop') closeShopModal();
     if (phase === 'levelup') closeLevelUpModal();
+    if (phase === 'legacy') closeLegacyModal();
   };
 
   return (
@@ -79,6 +95,8 @@ export default function App() {
                 ? '⚖ Loja'
                 : phase === 'levelup'
                 ? '✦ Maestria'
+                : phase === 'legacy'
+                ? '🏛 Legado'
                 : '📜 Crônica'}
             </strong>
           </div>
@@ -92,9 +110,9 @@ export default function App() {
         </div>
 
         <div className="lg:col-span-8 order-1 lg:order-2 space-y-4">
-          {/* Abas Principais (Crônica | Inventário | Loja | Habilidades) */}
+          {/* Abas Principais (Crônica | Inventário | Loja | Habilidades | Legado) */}
           {showMainTabs && (
-            <nav className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 medieval-panel p-1.5 text-xs sm:text-sm">
+            <nav className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 medieval-panel p-1.5 text-xs sm:text-sm">
               <button
                 type="button"
                 onClick={goToStory}
@@ -156,12 +174,31 @@ export default function App() {
                   </span>
                 )}
               </button>
+
+              <button
+                type="button"
+                onClick={openLegacyModal}
+                className={`col-span-2 sm:col-span-1 py-2.5 px-2 rounded-sm font-rpg font-bold flex items-center justify-center gap-1.5 transition ${
+                  phase === 'legacy'
+                    ? 'bg-gradient-to-b from-[#3d2b19] to-[#261a0f] text-amber-300 border border-amber-500/60 shadow-inner'
+                    : 'text-[#bba689] hover:text-amber-200 hover:bg-[#1e150d]'
+                }`}
+              >
+                <Crown className="w-4 h-4 shrink-0" />
+                <span className="truncate">Legado</span>
+                {legacyPoints > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-sm bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold shrink-0">
+                    {legacyPoints}
+                  </span>
+                )}
+              </button>
             </nav>
           )}
 
           {phase === 'story' && <StoryView />}
           {phase === 'inventory' && <InventoryView />}
           {phase === 'shop' && <ShopView />}
+          {phase === 'legacy' && <LegacyView />}
           {phase === 'battle' && <BattleView />}
           {phase === 'levelup' && <LevelUpModal />}
         </div>

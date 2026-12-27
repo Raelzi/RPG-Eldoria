@@ -19,7 +19,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'paladin'],
     weightLabel: 'Pesado',
     description: 'Elmo militar de ferro batido que protege o crânio contra golpes contundentes.',
-    bonuses: { def: 2, maxHp: 8 },
+    bonuses: { def: 1, maxHp: 2 },
   },
   {
     id: 'scout_hood',
@@ -32,7 +32,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['rogue', 'mage'],
     weightLabel: 'Leve',
     description: 'Capuz maleável que oculta o rosto nas sombras sem limitar a visão ou conjuração.',
-    bonuses: { def: 1, maxHp: 6, dex: 1, int: 1 },
+    bonuses: { maxHp: 2, dex: 1, maxMp: 1 },
   },
   {
     id: 'helm_comprehending',
@@ -45,7 +45,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'mage', 'rogue', 'paladin'],
     weightLabel: 'Universal',
     description: 'Gravado com runas antigas que clareiam a mente e reforçam a concentração em batalha.',
-    bonuses: { def: 3, maxHp: 12, int: 2, maxMp: 10 },
+    bonuses: { def: 1, maxHp: 3, int: 1, maxMp: 3 },
   },
   {
     id: 'crusader_greathelm',
@@ -58,7 +58,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'paladin'],
     weightLabel: 'Pesado',
     description: 'Elmo fechado reforçado com viseira em cruz de latão para a linha de frente.',
-    bonuses: { def: 5, maxHp: 16, str: 1 },
+    bonuses: { def: 2, maxHp: 4, str: 1 },
   },
   {
     id: 'helm_teleportation',
@@ -71,7 +71,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'mage', 'rogue', 'paladin'],
     weightLabel: 'Universal',
     description: 'Engastado com safiras astrais que ampliam seus reflexos e reserva mística.',
-    bonuses: { def: 5, maxHp: 18, dex: 3, maxMp: 15 },
+    bonuses: { def: 2, maxHp: 5, dex: 1, maxMp: 4 },
   },
   {
     id: 'necromancer_diadem',
@@ -84,7 +84,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['mage'],
     weightLabel: 'Místico',
     description: 'Coroa estreita de vidro vulcânico que canaliza feitiços arcanos e necromânticos.',
-    bonuses: { def: 3, maxHp: 15, int: 5, maxMp: 24 },
+    bonuses: { def: 1, maxHp: 4, int: 2, maxMp: 6 },
   },
   {
     id: 'helm_brilliance',
@@ -97,7 +97,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'mage', 'rogue', 'paladin'],
     weightLabel: 'Universal',
     description: 'Cravejado de diamantes, rubis e opalas de fogo que irradiam poder majestoso.',
-    bonuses: { def: 7, maxHp: 26, str: 3, int: 3, critChance: 4 },
+    bonuses: { def: 2, maxHp: 7, str: 1, int: 1, critChance: 4 },
   },
   {
     id: 'dragon_crown_legendary',
@@ -110,7 +110,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'mage', 'rogue', 'paladin'],
     weightLabel: 'Relíquia',
     description: 'Forjada com chifres de um dragão ancião: concede soberania absoluta em batalha.',
-    bonuses: { def: 10, maxHp: 36, str: 4, int: 4, dex: 4, critChance: 5 },
+    bonuses: { def: 3, maxHp: 10, str: 2, int: 2, dex: 2, critChance: 5 },
   },
 
   // ================= PEITORAIS / ARMADURAS (chest) =================
@@ -125,7 +125,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['mage'],
     weightLabel: 'Místico',
     description: 'Veste reforçada com fios de prata simples para estudiosos das artes místicas.',
-    bonuses: { def: 2, maxHp: 10, maxMp: 12, int: 1 },
+    bonuses: { def: 1, maxHp: 3, maxMp: 3, int: 1 },
   },
   {
     id: 'studded_leather',
@@ -138,7 +138,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['rogue', 'warrior'],
     weightLabel: 'Leve',
     description: 'Couro endurecido reforçado com rebites metálicos leves que preservam a agilidade.',
-    bonuses: { def: 3, maxHp: 12, dex: 2 },
+    bonuses: { def: 1, maxHp: 3, dex: 1 },
   },
   {
     id: 'iron_chain_shirt',
@@ -151,7 +151,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'paladin'],
     weightLabel: 'Pesado',
     description: 'Anéis entrelaçados de ferro forjado que absorvem estocadas e cortes.',
-    bonuses: { def: 5, maxHp: 18 },
+    bonuses: { def: 2, maxHp: 4 },
   },
   {
     id: 'mithral_shirt',
@@ -164,7 +164,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'mage', 'rogue', 'paladin'],
     weightLabel: 'Mithral Leve',
     description: 'Malha prateada finíssima e leve que pode ser vestida sob mantos por qualquer aventureiro.',
-    bonuses: { def: 5, maxHp: 18, dex: 2 },
+    bonuses: { def: 2, maxHp: 5, dex: 1 },
   },
   {
     id: 'adamantine_chain',
@@ -177,7 +177,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'paladin'],
     weightLabel: 'Pesado',
     description: 'Forjada em liga metálica negra quase indestrutível que amortece impactos brutais.',
-    bonuses: { def: 8, maxHp: 24 },
+    bonuses: { def: 3, maxHp: 6 },
   },
   {
     id: 'shadow_weave_robe',
@@ -190,7 +190,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['mage'],
     weightLabel: 'Místico',
     description: 'Manto escuro bordado com runas lunares que amplia o fluxo de Éter.',
-    bonuses: { def: 4, maxHp: 15, int: 3, maxMp: 20 },
+    bonuses: { def: 1, maxHp: 4, int: 1, maxMp: 5 },
   },
   {
     id: 'stalker_jerkin',
@@ -203,7 +203,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['rogue'],
     weightLabel: 'Leve',
     description: 'Couro tratado em óleo silencioso para emboscadas rápidas à curta e longa distância.',
-    bonuses: { def: 5, maxHp: 16, dex: 3, critChance: 4 },
+    bonuses: { def: 2, maxHp: 4, dex: 1, critChance: 4 },
   },
   {
     id: 'elven_chain',
@@ -216,7 +216,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'mage', 'rogue', 'paladin'],
     weightLabel: 'Universal',
     description: 'Obra-prima das florestas antigas que oferece alta proteção sem exigir força pesada.',
-    bonuses: { def: 8, maxHp: 24, dex: 3, int: 2 },
+    bonuses: { def: 3, maxHp: 6, dex: 1, int: 1 },
   },
   {
     id: 'glamoured_studded_leather',
@@ -229,7 +229,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['rogue'],
     weightLabel: 'Leve',
     description: 'Armadura encantada que confunde a mira adversária e amplia sua precisão letal.',
-    bonuses: { def: 7, maxHp: 24, dex: 5, critChance: 6 },
+    bonuses: { def: 2, maxHp: 6, dex: 2, critChance: 6 },
   },
   {
     id: 'robe_of_stars',
@@ -242,7 +242,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['mage'],
     weightLabel: 'Místico',
     description: 'Manto azul-noturno salpicado de constelações cintilantes que pulsam com energia astral.',
-    bonuses: { def: 6, maxHp: 20, int: 5, maxMp: 30 },
+    bonuses: { def: 2, maxHp: 5, int: 2, maxMp: 8 },
   },
   {
     id: 'runic_half_plate',
@@ -255,7 +255,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'paladin'],
     weightLabel: 'Pesado',
     description: 'Placas peitorais gravadas com selos de proteção contra garras e lâminas.',
-    bonuses: { def: 11, maxHp: 32, str: 2 },
+    bonuses: { def: 4, maxHp: 8, str: 1 },
   },
   {
     id: 'dwarven_plate',
@@ -268,7 +268,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'paladin'],
     weightLabel: 'Pesado',
     description: 'Forjada nas grandes fornalhas subterrâneas para resistir a investidas colossais.',
-    bonuses: { def: 15, maxHp: 42, str: 4 },
+    bonuses: { def: 5, maxHp: 11, str: 2 },
   },
   {
     id: 'dragon_scale_mail',
@@ -281,7 +281,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'paladin', 'rogue'],
     weightLabel: 'Escamas',
     description: 'Revestida com escamas dracônicas legítimas resistentes ao fogo, ácido e aço.',
-    bonuses: { def: 12, maxHp: 36, str: 3, dex: 4, critChance: 4 },
+    bonuses: { def: 4, maxHp: 9, str: 1, dex: 2, critChance: 4 },
   },
   {
     id: 'robe_scintillating',
@@ -293,8 +293,8 @@ export const ARMORS_CATALOG = [
     sellPrice: 235,
     compatibleClasses: ['mage'],
     weightLabel: 'Místico',
-    description: 'Emite cascatas hipnóticos de luz arcana que ofuscam os olhos dos inimigos.',
-    bonuses: { def: 9, maxHp: 28, int: 7, maxMp: 40 },
+    description: 'Emite cascatas hipnóticas de luz arcana que ofuscam os olhos dos inimigos.',
+    bonuses: { def: 3, maxHp: 7, int: 3, maxMp: 10 },
   },
   {
     id: 'armor_invulnerability',
@@ -307,7 +307,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'paladin'],
     weightLabel: 'Relíquia Pesada',
     description: 'Couraça dourada ancestral capaz de repelir até os golpes mais devastadores.',
-    bonuses: { def: 20, maxHp: 55, str: 5 },
+    bonuses: { def: 6, maxHp: 15, str: 2 },
   },
   {
     id: 'robe_archmagi',
@@ -320,7 +320,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['mage'],
     weightLabel: 'Relíquia Mística',
     description: 'Vestimenta suprema bordada em ouro e platina dos soberanos arcanos.',
-    bonuses: { def: 12, maxHp: 38, int: 10, maxMp: 55, critChance: 6 },
+    bonuses: { def: 4, maxHp: 10, int: 4, maxMp: 14, critChance: 6 },
   },
   {
     id: 'nightstalker_shroud',
@@ -333,7 +333,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['rogue'],
     weightLabel: 'Relíquia Leve',
     description: 'Armadura lendária tecida com penumbra sólida do Véu para Ladinos e Arqueiros.',
-    bonuses: { def: 13, maxHp: 38, dex: 9, str: 3, critChance: 12 },
+    bonuses: { def: 4, maxHp: 10, dex: 4, str: 1, critChance: 10 },
   },
 
   // ================= BOTAS / GREVAS (boots) =================
@@ -348,7 +348,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'mage', 'rogue', 'paladin'],
     weightLabel: 'Universal',
     description: 'Botas resistentes de sola grossa para longas marchas por ruínas e pântanos.',
-    bonuses: { def: 1, maxHp: 6, dex: 1 },
+    bonuses: { maxHp: 2, dex: 1 },
   },
   {
     id: 'boots_striding',
@@ -361,7 +361,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'mage', 'rogue', 'paladin'],
     weightLabel: 'Universal',
     description: 'Impulsionam seus saltos e impedem que o terreno difícil reduza seu ritmo.',
-    bonuses: { def: 2, maxHp: 12, dex: 3 },
+    bonuses: { def: 1, maxHp: 3, dex: 1 },
   },
   {
     id: 'forged_iron_greaves',
@@ -374,7 +374,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'paladin'],
     weightLabel: 'Pesado',
     description: 'Grevas articuladas de ferro que ancoram sua postura contra investidas pesadas.',
-    bonuses: { def: 4, maxHp: 16, str: 1 },
+    bonuses: { def: 2, maxHp: 4 },
   },
   {
     id: 'winged_boots',
@@ -387,7 +387,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'mage', 'rogue', 'paladin'],
     weightLabel: 'Universal',
     description: 'Pequenas asas gravadas nos calcanhares concedem agilidade sobrenatural.',
-    bonuses: { def: 4, maxHp: 18, dex: 5, critChance: 4 },
+    bonuses: { def: 1, maxHp: 5, dex: 2, critChance: 4 },
   },
   {
     id: 'boots_of_speed',
@@ -400,7 +400,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'mage', 'rogue', 'paladin'],
     weightLabel: 'Universal',
     description: 'Bater os calcanhares dobra sua velocidade de reação e dificulta ataques inimigos.',
-    bonuses: { def: 6, maxHp: 24, dex: 7, critChance: 6 },
+    bonuses: { def: 2, maxHp: 6, dex: 3, critChance: 6 },
   },
   {
     id: 'titan_sabatons',
@@ -413,7 +413,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['warrior', 'paladin'],
     weightLabel: 'Relíquia Pesada',
     description: 'Escarpes de adamante dourado que fazem o chão tremer a cada passo.',
-    bonuses: { def: 10, maxHp: 36, str: 5 },
+    bonuses: { def: 3, maxHp: 10, str: 2 },
   },
   {
     id: 'phantom_treads',
@@ -426,7 +426,7 @@ export const ARMORS_CATALOG = [
     compatibleClasses: ['rogue', 'mage'],
     weightLabel: 'Relíquia Leve',
     description: 'Botas incorpóreas que atravessam sombras sem deixar pegadas nem ruído.',
-    bonuses: { def: 7, maxHp: 28, dex: 7, int: 6, critChance: 8 },
+    bonuses: { def: 2, maxHp: 8, dex: 3, int: 2, critChance: 8 },
   },
 ];
 

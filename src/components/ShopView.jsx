@@ -27,6 +27,10 @@ import {
   resolveArmorData,
 } from '../data/armorData';
 import { CLASS_LABELS, RARITY_CONFIG } from '../data/dndContentData';
+import {
+  getLegacyUpgradeRank,
+  getShopDiscountedPrice,
+} from '../data/legacyData';
 
 function renderArmorSlotIcon(slot, cls = 'w-4 h-4') {
   if (slot === 'helm') return <Crown className={cls} />;
@@ -36,6 +40,7 @@ function renderArmorSlotIcon(slot, cls = 'w-4 h-4') {
 
 export default function ShopView() {
   const player = useGameStore((s) => s.player);
+  const legacy = useGameStore((s) => s.legacy);
   const lastOutcome = useGameStore((s) => s.lastOutcome);
   const buyShopPotion = useGameStore((s) => s.buyShopPotion);
   const buyShopArmor = useGameStore((s) => s.buyShopArmor);
@@ -61,6 +66,8 @@ export default function ShopView() {
   const classId = player.classInfo.id;
   const classLabel = CLASS_LABELS[classId] || player.classInfo.name;
   const ownedArmorIds = (player.armorsOwned || []).map((a) => a.id);
+  const merchantDiscountPct =
+    getLegacyUpgradeRank(legacy, 'legacy_merchant') * 10;
 
   const visibleArmors = shopArmors.filter((a) => {
     if (slotFilter !== 'all' && a.slot !== slotFilter) return false;
@@ -130,6 +137,11 @@ export default function ShopView() {
             <p className="text-xs sm:text-sm text-[#cbb799] italic mt-0.5">
               Adquira armaduras forjadas, reabasteça suas poções ou venda
               espólios conquistados nas masmorras.
+              {merchantDiscountPct > 0 && (
+                <strong className="not-italic text-emerald-300 ml-1.5">
+                  (Prestígio na Guilda: -{merchantDiscountPct}% de desconto!)
+                </strong>
+              )}
             </p>
           </div>
 
@@ -245,7 +257,11 @@ export default function ShopView() {
                 const owned = ownedArmorIds.includes(armor.id);
                 const reqLvl = armor.minLevel || 1;
                 const isLevelLocked = player.level < reqLvl;
-                const canAfford = (player.gold || 0) >= armor.buyPrice;
+                const finalArmorPrice = getShopDiscountedPrice(
+                  armor.buyPrice,
+                  legacy
+                );
+                const canAfford = (player.gold || 0) >= finalArmorPrice;
 
                 const bonusSummary = Object.entries(armor.bonuses || {})
                   .filter(([, val]) => val !== 0)
@@ -336,7 +352,12 @@ export default function ShopView() {
                     <div className="pt-2.5 border-t border-[#543c20]/45 flex items-center justify-between gap-2">
                       <span className="font-rpg text-xs font-bold text-amber-300 flex items-center gap-1">
                         <Coins className="w-3.5 h-3.5 text-amber-400" />
-                        {armor.buyPrice} Ouro
+                        {finalArmorPrice} Ouro
+                        {finalArmorPrice < armor.buyPrice && (
+                          <span className="line-through text-[10px] text-[#9c8669] ml-0.5">
+                            {armor.buyPrice}
+                          </span>
+                        )}
                       </span>
 
                       {owned ? (
@@ -375,7 +396,11 @@ export default function ShopView() {
               const qtyOwned = player.inventory?.[id] || 0;
               const reqLvl = item.minLevel || 1;
               const isLevelLocked = player.level < reqLvl;
-              const canAfford = (player.gold || 0) >= item.price;
+              const finalPotionPrice = getShopDiscountedPrice(
+                item.price,
+                legacy
+              );
+              const canAfford = (player.gold || 0) >= finalPotionPrice;
 
               return (
                 <div
@@ -423,7 +448,12 @@ export default function ShopView() {
                   <div className="pt-2.5 border-t border-[#543c20]/45 flex items-center justify-between gap-2">
                     <span className="font-rpg text-xs font-bold text-amber-300 flex items-center gap-1">
                       <Coins className="w-3.5 h-3.5 text-amber-400" />
-                      {item.price} Ouro
+                      {finalPotionPrice} Ouro
+                      {finalPotionPrice < item.price && (
+                        <span className="line-through text-[10px] text-[#9c8669] ml-0.5">
+                          {item.price}
+                        </span>
+                      )}
                     </span>
 
                     {isLevelLocked ? (

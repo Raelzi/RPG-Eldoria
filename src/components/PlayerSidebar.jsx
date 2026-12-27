@@ -153,7 +153,7 @@ export default function PlayerSidebar() {
           {hasEuryaleCurse && (
             <span className="text-xs px-2.5 py-1 rounded-sm bg-[#2c1010] border border-red-700/60 text-red-200 font-semibold flex items-center gap-1">
               <AlertOctagon className="w-3 h-3 text-red-400" />
-              Maldição de Euríale (-2 DEF)
+              Maldição de Euríale (-1 DEF)
             </span>
           )}
         </div>

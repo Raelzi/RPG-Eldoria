@@ -8,9 +8,13 @@ import {
   CheckCircle2,
   ChevronRight,
   Zap,
+  Crown,
+  Award,
 } from 'lucide-react';
 import { CLASSES, STARTING_WEAPONS, SKILLS } from '../data/characterData';
+import { getLegacyStartingBonuses } from '../data/legacyData';
 import { useGameStore } from '../store/useGameStore';
+import LegacyView from './LegacyView';
 
 const CLASS_ICONS = {
   Shield,
@@ -31,6 +35,7 @@ const FANTASY_NAMES = [
 
 export default function CharacterCreation() {
   const startNewAdventure = useGameStore((s) => s.startNewAdventure);
+  const legacy = useGameStore((s) => s.legacy);
 
   const [name, setName] = useState('Kaelen de Eldoria');
   const [selectedClassId, setSelectedClassId] = useState(CLASSES[0].id);
@@ -40,6 +45,11 @@ export default function CharacterCreation() {
   const [selectedSkills, setSelectedSkills] = useState([
     CLASSES[0].recommendedSkills[0],
   ]);
+  const [showLegacyPanel, setShowLegacyPanel] = useState(false);
+
+  const legacyBonuses = getLegacyStartingBonuses(legacy);
+  const legacyPoints = legacy?.points || 0;
+  const hallCount = legacy?.hallOfLegends?.length || 0;
 
   const currentClass =
     CLASSES.find((c) => c.id === selectedClassId) || CLASSES[0];
@@ -88,8 +98,14 @@ export default function CharacterCreation() {
   };
 
   const previewStats = {
-    hp: currentClass.baseStats.maxHp + (currentWeapon.bonuses.maxHp || 0),
-    mp: currentClass.baseStats.maxMp + (currentWeapon.bonuses.maxMp || 0),
+    hp:
+      currentClass.baseStats.maxHp +
+      (currentWeapon.bonuses.maxHp || 0) +
+      legacyBonuses.bonusMaxHp,
+    mp:
+      currentClass.baseStats.maxMp +
+      (currentWeapon.bonuses.maxMp || 0) +
+      legacyBonuses.bonusMaxMp,
     str: currentClass.baseStats.str + (currentWeapon.bonuses.str || 0),
     int: currentClass.baseStats.int + (currentWeapon.bonuses.int || 0),
     dex: currentClass.baseStats.dex + (currentWeapon.bonuses.dex || 0),
@@ -97,14 +113,29 @@ export default function CharacterCreation() {
     crit:
       currentClass.baseStats.critChance +
       (currentWeapon.bonuses.critChance || 0),
+    gold: 35 + legacyBonuses.bonusGold,
   };
+
+  const activeLegacySummary = [
+    legacyBonuses.bonusMaxHp > 0 ? `+${legacyBonuses.bonusMaxHp} HP` : null,
+    legacyBonuses.bonusMaxMp > 0 ? `+${legacyBonuses.bonusMaxMp} MP` : null,
+    legacyBonuses.bonusGold > 0 ? `+${legacyBonuses.bonusGold} Ouro` : null,
+    legacyBonuses.extraHealthPotions > 0 ? '+Poções extras' : null,
+    legacyBonuses.shopDiscountPct > 0
+      ? `-${legacyBonuses.shopDiscountPct}% Loja`
+      : null,
+    legacyBonuses.xpMultiplier > 1
+      ? `+${Math.round((legacyBonuses.xpMultiplier - 1) * 100)}% XP`
+      : null,
+    legacyBonuses.maxRelics > 3 ? '4 Relíquias' : null,
+  ].filter(Boolean);
 
   const canStart = name.trim().length > 0 && selectedSkills.length === 1;
 
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-10 animate-fade-in">
       {/* Brasão & Estandarte Inicial */}
-      <div className="text-center mb-7 sm:mb-10">
+      <div className="text-center mb-6 sm:mb-8">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-sm font-rpg text-[10px] sm:text-xs font-bold uppercase tracking-widest bg-[#251a10] text-amber-400 border border-amber-600/45 mb-3 shadow-inner">
           <span>✦</span>
           <span>RPG Roguelike</span>
@@ -122,7 +153,49 @@ export default function CharacterCreation() {
           Forje seu juramento escolhendo sua linhagem marcial, armamento inicial
           e técnica de combate antes de adentrar as terras sob o Eclipse.
         </p>
+
+        {/* Botão de Acesso Rápido ao Legado & Salão das Lendas */}
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShowLegacyPanel(!showLegacyPanel)}
+            className={`px-4 py-2.5 rounded-sm font-rpg text-xs sm:text-sm font-bold border transition flex items-center gap-2 shadow-md ${
+              showLegacyPanel
+                ? 'bg-[#3b2812] border-amber-400 text-amber-200'
+                : legacyPoints > 0
+                ? 'medieval-btn-primary'
+                : 'medieval-btn text-amber-200 border-amber-600/55'
+            }`}
+          >
+            <Crown className="w-4 h-4 shrink-0" />
+            <span>
+              {showLegacyPanel
+                ? 'Fechar Legado & Salão das Lendas'
+                : `Legado & Salão das Lendas (${hallCount})`}
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-sm text-[10px] font-extrabold flex items-center gap-1 ${
+                showLegacyPanel || legacyPoints === 0
+                  ? 'bg-[#1a1108] text-amber-300 border border-amber-600/40'
+                  : 'bg-[#1a1005] text-amber-300'
+              }`}
+            >
+              <Award className="w-3 h-3" />
+              {legacyPoints} Legado
+            </span>
+          </button>
+        </div>
       </div>
+
+      {/* Painel Expansível de Meta-Progressão antes da run */}
+      {showLegacyPanel && (
+        <div className="mb-6">
+          <LegacyView
+            isEmbedded={false}
+            onClose={() => setShowLegacyPanel(false)}
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
         {/* Coluna Principal: Escolhas */}
@@ -423,6 +496,12 @@ export default function CharacterCreation() {
                   {previewStats.def}
                 </span>
               </div>
+              <div className="flex justify-between py-1 border-b border-[#6e4f2a]/35">
+                <span className="text-[#c5af90]">Ouro Inicial</span>
+                <span className="font-bold text-amber-300">
+                  {previewStats.gold} Ouro
+                </span>
+              </div>
               <div className="flex justify-between py-1">
                 <span className="text-[#c5af90]">Chance Crítica</span>
                 <span className="font-bold text-amber-300">
@@ -430,6 +509,18 @@ export default function CharacterCreation() {
                 </span>
               </div>
             </div>
+
+            {activeLegacySummary.length > 0 && (
+              <div className="p-2.5 rounded-sm bg-[#24190e] border border-amber-500/40 text-xs space-y-1">
+                <div className="font-rpg text-[10px] uppercase tracking-wider text-amber-300 font-bold flex items-center gap-1">
+                  <Crown className="w-3 h-3 text-amber-400" />
+                  Bônus de Legado Ativos
+                </div>
+                <div className="text-emerald-300 font-semibold">
+                  {activeLegacySummary.join(' • ')}
+                </div>
+              </div>
+            )}
 
             <div className="pt-2.5 border-t border-[#78562b]/45 space-y-1 text-sm">
               <div className="truncate">

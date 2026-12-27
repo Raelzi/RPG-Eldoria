@@ -42,9 +42,9 @@ import {
 } from '../data/armorData';
 import {
   CLASS_LABELS,
-  MAX_ATTUNED_RELICS,
   RARITY_CONFIG,
 } from '../data/dndContentData';
+import { getMaxAttunedRelicsForLegacy } from '../data/legacyData';
 
 const STAT_ROWS = [
   { key: 'str', label: 'Força (FOR)', suffix: '' },
@@ -89,6 +89,7 @@ function renderItemIcon(entry, sizeCls = 'w-6 h-6') {
 
 export default function InventoryView() {
   const player = useGameStore((s) => s.player);
+  const legacy = useGameStore((s) => s.legacy);
   const lastOutcome = useGameStore((s) => s.lastOutcome);
   const getEffectiveStats = useGameStore((s) => s.getEffectiveStats);
   const equipWeapon = useGameStore((s) => s.equipWeapon);
@@ -225,6 +226,7 @@ export default function InventoryView() {
   if (!player || !equippedWeapon) return null;
 
   const eff = getEffectiveStats();
+  const maxRelics = getMaxAttunedRelicsForLegacy(legacy);
   const playerClassId = player.classInfo.id;
   const playerClassLabel = CLASS_LABELS[playerClassId] || player.classInfo.name;
 
@@ -373,9 +375,19 @@ export default function InventoryView() {
               </svg>
 
               <div className="relative z-10 flex flex-col items-center gap-3 sm:gap-4">
-                {/* Linha Superior: Elmo + Relíquia I */}
+                {/* Linha Superior: Relíquia IV (se desbloqueada no Legado) + Elmo + Relíquia I */}
                 <div className="grid grid-cols-3 gap-3 sm:gap-6 items-end">
-                  <div className="w-20 sm:w-24" />
+                  {maxRelics >= 4 ? (
+                    renderPaperDollSlot({
+                      slotTitle: 'Relíquia IV',
+                      itemData: attunedRelics[3] || null,
+                      kind: 'relic',
+                      placeholderIcon: Gem,
+                      sizeCls: 'w-16 h-16 sm:w-20 sm:h-20 self-center',
+                    })
+                  ) : (
+                    <div className="w-20 sm:w-24" />
+                  )}
                   {renderPaperDollSlot({
                     slotTitle: 'Elmo',
                     itemData: equippedHelm,
@@ -821,7 +833,7 @@ export default function InventoryView() {
                       >
                         {isEquipped
                           ? 'Dessintonizar Relíquia'
-                          : `Sintonizar (${attunedRelics.length}/${MAX_ATTUNED_RELICS})`}
+                          : `Sintonizar (${attunedRelics.length}/${maxRelics})`}
                       </button>
                     )}
 

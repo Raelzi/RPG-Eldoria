@@ -7,11 +7,11 @@ import {
 } from '../data/dndContentData';
 
 /**
- * Motor Narrativo Híbrido + Sistemas do Guia do Mestre (D&D 5e):
+ * Motor Narrativo Híbrido de Eldoria:
  * - Campanha ramificada reativa
- * - Masmorras Aleatórias de 4 Salas com Atmosfera, Armadilhas e Mímicos (Cap. 5 & Apêndice A)
- * - O Baralho das Surpresas (Cap. 7, págs. 158–160)
- * - Santuários de Bênçãos Sobrenaturais (Cap. 7, págs. 228–229)
+ * - Masmorras Aleatórias de 4 Salas com Atmosfera, Armadilhas e Mímicos
+ * - O Baralho das Surpresas
+ * - Santuários de Bênçãos Sobrenaturais
  */
 
 export const REGIONS = {
@@ -64,12 +64,12 @@ export function buildScene(sceneId, state) {
   const className = player?.classInfo?.name || 'Aventureiro';
   const weaponName = player?.weapon?.name || 'sua arma';
 
-  // Masmorra Aleatória (Apêndice A)
+  // Masmorra Aleatória
   if (sceneId === 'dungeon_room' || sceneId.startsWith('dungeon_room_')) {
     return generateDungeonRoomScene(state);
   }
 
-  // Cena Interativa do Baralho das Surpresas (Cap. 7)
+  // Cena Interativa do Baralho das Surpresas
   if (sceneId.startsWith('deck_scene_')) {
     return generateDeckScene(sceneId, state);
   }
@@ -119,21 +119,21 @@ export function buildScene(sceneId, state) {
         {
           id: 'inspect_obelisk',
           label: 'Examinar as runas brilhantes no marco de pedra',
-          hint: 'Teste de Inteligência (INT >= 11) para absorver poder místico',
-          statCheck: { stat: 'int', target: 11 },
+          hint: 'Teste de Inteligência (INT >= 4) para absorver poder místico',
+          statCheck: { stat: 'int', target: 4 },
           encounterChance: 0.25,
           nextScene: 'crossroads_aftermath',
           consequenceSuccess: {
             flag: 'deciphered_obelisk',
-            mpChange: 25,
+            mpChange: 6,
             xp: 30,
-            permanentStat: { stat: 'int', amount: 2 },
-            journalText: `Decifrando os glifos ancestrais do marco, sua mente expandiu (+2 INT permanente) ao vislumbrar a origem do Eclipse.`,
+            permanentStat: { stat: 'int', amount: 1 },
+            journalText: `Decifrando os glifos ancestrais do marco, sua mente expandiu (+1 INT permanente) ao vislumbrar a origem do Eclipse.`,
           },
           consequenceFail: {
-            hpChange: -12,
+            hpChange: -4,
             xp: 10,
-            journalText: `As runas instáveis repeliram seu toque com uma descarga ardente (-12 HP), mas revelaram dois caminhos rumo ao norte.`,
+            journalText: `As runas instáveis repeliram seu toque com uma descarga ardente (-4 HP), mas revelaram dois caminhos rumo ao norte.`,
           },
         },
       ],
@@ -207,22 +207,22 @@ export function buildScene(sceneId, state) {
         {
           id: 'drink_spring',
           label: 'Beber das águas prateadas da fonte ancestral',
-          hint: 'Restaura Vida/Mana 100%, purifica maldições e concede +15 HP Máx',
+          hint: 'Restaura Vida/Mana 100%, purifica maldições e concede +4 HP Máx',
           encounterChance: 0.35,
           nextScene: 'citadel_gates',
           consequence: {
             flag: 'blessed_by_spring',
             fullRestore: true,
             purifyCurses: true,
-            permanentStat: { stat: 'maxHp', amount: 15 },
-            journalText: `As águas prateadas revigoraram seu sangue (+15 HP Máx) antes da marcha final rumo à Cidadela.`,
+            permanentStat: { stat: 'maxHp', amount: 4 },
+            journalText: `As águas prateadas revigoraram seu sangue (+4 HP Máx) antes da marcha final rumo à Cidadela.`,
           },
         },
         {
           id: 'climb_roots',
           label: 'Escalar as raízes espinhosas até o relicário oculto',
-          hint: 'Teste de Destreza (DES >= 12) para obter uma Arma Mágica!',
-          statCheck: { stat: 'dex', target: 12 },
+          hint: 'Teste de Destreza (DES >= 5) para obter uma Arma Mágica!',
+          statCheck: { stat: 'dex', target: 5 },
           encounterChance: 0.45,
           nextScene: 'citadel_gates',
           consequenceSuccess: {
@@ -232,9 +232,9 @@ export function buildScene(sceneId, state) {
             journalText: `Com agilidade impecável, você alcançou o relicário suspenso e reivindicou uma arma mágica ancestral!`,
           },
           consequenceFail: {
-            hpChange: -18,
+            hpChange: -5,
             gold: 30,
-            journalText: `Espinhos venenosos rasgaram sua capa (-18 HP), embora você tenha conseguido resgatar uma bolsa de moedas antigas.`,
+            journalText: `Espinhos venenosos rasgaram sua capa (-5 HP), embora você tenha conseguido resgatar uma bolsa de moedas antigas.`,
           },
         },
         {
@@ -263,8 +263,8 @@ export function buildScene(sceneId, state) {
         {
           id: 'shatter_chains',
           label: 'Arrebentar as correntes do sarcófago à força',
-          hint: 'Teste de Força (FOR >= 13) para saquear Arma Mágica e Relíquia!',
-          statCheck: { stat: 'str', target: 13 },
+          hint: 'Teste de Força (FOR >= 5) para saquear Arma Mágica e Relíquia!',
+          statCheck: { stat: 'str', target: 5 },
           encounterChance: 0.6,
           nextScene: 'citadel_gates',
           consequenceSuccess: {
@@ -276,9 +276,9 @@ export function buildScene(sceneId, state) {
             journalText: `Com um golpe estrondoso de ${weaponName}, você partiu as correntes seculares e tomou o tesouro mágico do sarcófago!`,
           },
           consequenceFail: {
-            hpChange: -20,
+            hpChange: -6,
             gold: 25,
-            journalText: `As correntes encantadas resistiram e revidaram com um choque cinético (-20 HP), restando apenas moedas espalhadas no altar.`,
+            journalText: `As correntes encantadas resistiram e revidaram com um choque cinético (-6 HP), restando apenas moedas espalhadas no altar.`,
           },
         },
         {
@@ -403,7 +403,7 @@ export function buildScene(sceneId, state) {
         flags.saved_merchant
           ? `Nas estradas reconstruídas, caravanas lideradas por Aldren prosperam sob sua proteção, honrando sua compaixão no início da jornada.`
           : `Seu nome inspira temor e respeito absoluto por todos os reinos sobreviventes.`,
-        `Contudo, fragmentos do Véu e masmorras ancestrais ainda pulsam além das montanhas. Continue em Expedições Infinitas colecionando Armas Lendárias, Relíquias e cartas do Baralho das Surpresas!`,
+        `Seu feito foi eternizado no **Salão das Lendas** e rendeu **Selos de Legado** para suas próximas linhagens! Você pode continuar em Expedições Infinitas Além do Véu ou consagrar este herói e iniciar uma nova linhagem.`,
       ],
       choices: [
         {
@@ -428,7 +428,7 @@ export function buildScene(sceneId, state) {
 }
 
 /**
- * Gerador de Salas da Masmorra Aleatória (Guia do Mestre, Cap. 5 & Apêndice A)
+ * Gerador de Salas da Masmorra Aleatória
  */
 function generateDungeonRoomScene(state) {
   const { player, dungeonRun } = state;
@@ -453,7 +453,7 @@ function generateDungeonRoomScene(state) {
       Math.floor(Math.random() * DUNGEON_SENSORY.sounds.length)
     ];
 
-  // Sala Final da Masmorra: Guardião & Pilha de Tesouro (Cap. 7)
+  // Sala Final da Masmorra: Guardião & Pilha de Tesouro
   if (currentRoom >= totalRooms) {
     const bossId =
       (player?.level || 1) >= 4
@@ -514,7 +514,7 @@ function generateDungeonRoomScene(state) {
     };
   }
 
-  // Salas Intermediárias (1 a 3): Armadilhas Cap. 5, Baú/Mímico ou Câmara de Encontro
+  // Salas Intermediárias (1 a 3)
   const chamber =
     DUNGEON_CHAMBERS[Math.floor(Math.random() * DUNGEON_CHAMBERS.length)];
   const roll = Math.random();
@@ -560,12 +560,12 @@ function generateDungeonRoomScene(state) {
         {
           id: 'rush_dungeon_trap',
           label: `Avançar rapidamente protegendo-se com ${weaponName}`,
-          hint: 'Sofre impacto reduzido (-10 HP), mas avança para a próxima sala (50% batalha)',
+          hint: 'Sofre impacto reduzido (-3 HP), mas avança para a próxima sala (50% batalha)',
           encounterChance: 0.5,
           nextScene: 'dungeon_room',
           consequence: {
             advanceDungeon: true,
-            hpChange: -10,
+            hpChange: -3,
             xp: 20,
             journalText: `Você atravessou o mecanismo da Sala ${currentRoom} sob impacto parcial.`,
           },
@@ -585,7 +585,7 @@ function generateDungeonRoomScene(state) {
     };
   }
 
-  // Variante B: Câmara do Baú Misterioso — Tesouro Cap. 7 ou Mímico Voraz! (30%)
+  // Variante B: Câmara do Baú Misterioso — Tesouro ou Mímico Voraz! (30%)
   if (roll < 0.75) {
     const isSecretlyMimic = Math.random() < 0.5;
     return {
@@ -601,9 +601,9 @@ function generateDungeonRoomScene(state) {
       choices: [
         {
           id: 'inspect_mimic_chest',
-          label: 'Inspecionar sinais de respiração ou secreção adesiva (INT >= 12)',
+          label: 'Inspecionar sinais de respiração ou secreção adesiva (INT >= 5)',
           hint: 'Descobre a verdade sem cair em armadilha e garante saque seguro!',
-          statCheck: { stat: 'int', target: 12 },
+          statCheck: { stat: 'int', target: 5 },
           encounterChance: 0.2,
           nextScene: 'dungeon_room',
           consequenceSuccess: {
@@ -616,17 +616,15 @@ function generateDungeonRoomScene(state) {
           },
           consequenceFail: {
             advanceDungeon: true,
-            hpChange: -14,
+            hpChange: -4,
             gold: 25,
-            journalText: `Ao tocar a fechadura sem preparo, presas ocultas morderam sua luva (-14 HP)!`,
+            journalText: `Ao tocar a fechadura sem preparo, presas ocultas morderam sua luva (-4 HP)!`,
           },
         },
         {
           id: 'open_chest_boldly',
           label: 'Forçar a tampa do baú imediatamente!',
-          hint: isSecretlyMimic
-            ? 'Arriscado: pode conter uma Relíquia Mágica ou despertar um Mímico!'
-            : 'Arriscado: pode conter uma Relíquia Mágica ou despertar um Mímico!',
+          hint: 'Arriscado: pode conter uma Relíquia Mágica ou despertar um Mímico!',
           ...(isSecretlyMimic
             ? { forceBoss: 'voracious_mimic' }
             : { encounterChance: 0.2 }),
@@ -689,13 +687,13 @@ function generateDungeonRoomScene(state) {
       {
         id: 'rest_brazier',
         label: 'Aquecer-se junto ao braseiro azul e avançar',
-        hint: 'Recupera +35 HP, +25 MP e segue para a próxima câmara',
+        hint: 'Recupera +10 HP, +6 MP e segue para a próxima câmara',
         encounterChance: 0.35,
         nextScene: 'dungeon_room',
         consequence: {
           advanceDungeon: true,
-          hpChange: 35,
-          mpChange: 25,
+          hpChange: 10,
+          mpChange: 6,
           purifyCurses: true,
           journalText: `A chama subterrânea restaurou parte de seu vigor rumo às salas profundas.`,
         },
@@ -716,7 +714,7 @@ function generateDungeonRoomScene(state) {
 }
 
 /**
- * Cena Interativa Especial: O Baralho das Surpresas (Cap. 7, págs. 158–160)
+ * Cena Interativa Especial: O Baralho das Surpresas
  */
 function generateDeckScene(sceneId, state) {
   const { deckDrawsLeft = 3, lastDeckCard = null } = state;
@@ -754,7 +752,7 @@ function generateDeckScene(sceneId, state) {
     choices.push({
       id: 'draw_deck_card',
       label: `🃏 Puxar uma Carta do Baralho das Surpresas (${deckDrawsLeft} restante${deckDrawsLeft > 1 ? 's' : ''})`,
-      hint: 'Sorteia 1 das 12 cartas oficiais (Sol, Estrela, Chave, Gema, Cometa, Crânio, Ruína...)',
+      hint: 'Sorteia 1 das 12 cartas místicas (Sol, Estrela, Chave, Gema, Cometa, Crânio, Ruína...)',
       encounterChance: 0.0,
       nextScene: sceneId,
       consequence: {
@@ -788,7 +786,7 @@ function generateDeckScene(sceneId, state) {
 }
 
 /**
- * Gerador Procedural de Eventos Dinâmicos (Exploração + Conteúdo D&D):
+ * Gerador Procedural de Eventos Dinâmicos
  */
 function generateProceduralScene(sceneId, state) {
   const { player } = state;
@@ -835,7 +833,7 @@ function generateProceduralScene(sceneId, state) {
         {
           id: 'buy_greater_potion',
           label: 'Comprar Poção de Cura Maior (80 Ouro)',
-          hint: 'Incomum • Restaura 105 HP imediatamente',
+          hint: 'Incomum • Restaura 26 HP imediatamente',
           encounterChance: 0.15,
           nextScene: returnScene,
           consequence: {
@@ -846,7 +844,7 @@ function generateProceduralScene(sceneId, state) {
         {
           id: 'buy_heroism_potion',
           label: 'Comprar Poção de Heroísmo (115 Ouro)',
-          hint: 'Rara • Concede +25 Escudo e +6 ATK em combate',
+          hint: 'Rara • Concede +7 Escudo e +2 ATK em combate',
           encounterChance: 0.15,
           nextScene: returnScene,
           consequence: {
@@ -890,13 +888,13 @@ function generateProceduralScene(sceneId, state) {
         {
           id: 'pray_for_blessing',
           label: 'Ajoelhar-se e receber uma Bênção Divina Permanente',
-          hint: 'Concede 1 Bênção Sobrenatural permanente e purifica maldições!',
+          hint: 'Concede 1 Bênção Sobrenatural permanente, +8 HP e purifica maldições!',
           encounterChance: 0.3,
           nextScene: returnScene,
           consequence: {
             grantBlessing: true,
             purifyCurses: true,
-            hpChange: 30,
+            hpChange: 8,
             journalText: `Os deuses ouviram sua prece no santuário esquecido, concedendo-lhe uma Bênção Sobrenatural!`,
           },
         },
@@ -951,9 +949,9 @@ function generateProceduralScene(sceneId, state) {
       choices: [
         {
           id: 'disarm_chest',
-          label: 'Desarmar o mecanismo com precisão cirúrgica (DES >= 11)',
+          label: 'Desarmar o mecanismo com precisão cirúrgica (DES >= 4)',
           hint: 'Saqueia Ouro, Elixir e 40% de chance de Relíquia Mágica sem sofrer dano!',
-          statCheck: { stat: 'dex', target: 11 },
+          statCheck: { stat: 'dex', target: 4 },
           encounterChance: 0.35,
           nextScene: returnScene,
           consequenceSuccess: {
@@ -964,9 +962,9 @@ function generateProceduralScene(sceneId, state) {
             journalText: `Suas mãos firmes desativaram o glifo rúnico, revelando tesouros intactos!`,
           },
           consequenceFail: {
-            hpChange: -16,
+            hpChange: -5,
             gold: 20,
-            journalText: `O Glifo de Vigilância explodiu em faíscas (-16 HP), mas restaram moedas no fundo da arca.`,
+            journalText: `O Glifo de Vigilância explodiu em faíscas (-5 HP), mas restaram moedas no fundo da arca.`,
           },
         },
         {

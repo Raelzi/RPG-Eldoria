@@ -297,7 +297,7 @@ export default function BattleView() {
                 </div>
                 <div className="font-sans text-xs text-[#3b2209] font-semibold">
                   Sem custo • Regenera +
-                  {5 + (resolvedWeapon?.magicPassive?.bonusMpOnAttack || 0)}{' '}
+                  {2 + (resolvedWeapon?.magicPassive?.bonusMpOnAttack || 0)}{' '}
                   Éter
                 </div>
               </div>
